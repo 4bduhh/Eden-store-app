@@ -1,5 +1,5 @@
 /* Eden Store PWA service worker */
-const VER = 'eden-store-v1';
+const VER = 'eden-store-v2';
 const SHELL = ['./store.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
