@@ -1,5 +1,5 @@
 /* Eden Store PWA service worker — works whatever the page file is named (index.html etc.) */
-const VER = 'eden-store-v4';
+const VER = 'eden-store-v5';
 const HOME = './';
 const SHELL = [HOME, './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
