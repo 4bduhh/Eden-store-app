@@ -1,9 +1,9 @@
 {
-  "id": "./store.html",
+  "id": "./",
   "name": "Eden Photo Garden Store",
   "short_name": "Eden Store",
   "description": "Eden Photo Garden - store, bookings, albums, bills & customers",
-  "start_url": "./store.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
