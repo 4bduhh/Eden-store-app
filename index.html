@@ -1332,6 +1332,18 @@ textarea.in{resize:vertical;font:inherit;min-height:72px}
 .stf.on{background:#cfe6df;box-shadow:inset 3px 3px 7px #a9cbc0,inset -3px -3px 7px #e8fff8}
 .stf.busy:not(.on){opacity:.6}
 .stw{display:flex;flex-wrap:wrap;gap:10px}
+.pkr{margin:12px 0 0;padding:12px 14px;border-radius:16px;background:#fbfaf8;box-shadow:inset 2px 2px 6px var(--dk),inset -2px -2px 6px var(--lt)}
+.pkr>b{font-size:14px;display:block}
+.pkl{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;align-items:start;margin-top:9px}
+.pkl>i{font-style:normal;font-size:11.5px;font-weight:800;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;padding-top:10px}
+.pkl .in{margin:0}
+.pkp{display:flex;flex-wrap:wrap;gap:7px}
+.pkp button{padding:7px 13px;border-radius:30px;background:var(--bg);box-shadow:3px 3px 7px var(--dk),-3px -3px 7px var(--lt);font-weight:700;font-size:12.5px}
+.pkp button small{color:var(--mu);font-weight:700}
+.pkp button.on{background:#cfe6df;box-shadow:inset 2px 2px 5px #a9cbc0,inset -2px -2px 5px #e8fff8}
+.pkp button.busy:not(.on){opacity:.55}
+.pkw{color:var(--r);font-size:11.5px;font-weight:800;margin:6px 0 0 92px}
+@media(max-width:600px){.pkl{grid-template-columns:1fr;gap:4px}.pkl>i{padding-top:0}.pkw{margin-left:0}}
 .sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:9px 0;border-bottom:1px dashed #cfc7ba}
 .sl:last-child{border:0}
 .sl>b{font-size:13.5px}
@@ -3111,7 +3123,7 @@ EdenSync.ready.then(boot);
 const ST=['Enquiry','Confirmed','Shooting','Completed'],
  SC={Enquiry:'wait',Confirmed:'ok',Shooting:'wait',Completed:'',Cancelled:'bad'},
  EV=['Wedding','Pre-wedding','Engagement','Birthday','Baby shoot','Corporate event','Product shoot','Others'],
- ROLES=['Photographer','Videographer','Drone operator','Assistant','Editor','Others'],
+ ROLES=['Photographer','Videographer','Drone operator','Booth operator','Assistant','Editor','Others'],
  UNITS=['day','hour','piece','session','trip'],
  CATS=['Photography','Videography','Add-on','Extras'],
  CATN={Photography:'Photography',Videography:'Videography','Add-on':'Add-ons (per day)',Extras:'Extras & deliverables'};
@@ -3127,16 +3139,24 @@ const DEF=()=>[
  {id:'a2',n:'Extra photographer',c:'Add-on',u:'day',r:2500},
  {id:'a3',n:'Extra videographer',c:'Add-on',u:'day',r:3000},
  {id:'a4',n:'Extra hours (overtime)',c:'Add-on',u:'hour',r:1000},
+ {id:'a5',n:'LED wall',c:'Add-on',u:'day',r:0},
+ {id:'a6',n:'Magic mirror',c:'Add-on',u:'day',r:0},
+ {id:'a7',n:'360° selfie booth',c:'Add-on',u:'day',r:0},
+ {id:'a8',n:'Spot print',c:'Add-on',u:'day',r:0},
  {id:'e1',n:'Highlights film (3-5 min)',c:'Extras',u:'piece',r:5000},
  {id:'e2',n:'Teaser / Reel',c:'Extras',u:'piece',r:2000},
  {id:'e3',n:'Full-length edited film',c:'Extras',u:'piece',r:6000},
  {id:'e4',n:'Photo editing & retouching',c:'Extras',u:'piece',r:3000},
  {id:'e5',n:'Pendrive with soft copies',c:'Extras',u:'piece',r:500},
  {id:'e6',n:'Travel / outstation charge',c:'Extras',u:'trip',r:1500}];
+const PKG=[['p2',/^traditional photo/i],['v2',/^traditional video/i],['p1',/^candid photo/i],['v1',/^cinematic video/i],['a1',/^drone/i],['a5',/led wall/i],['a6',/magic mirror/i],['a7',/360/],['a8',/spot print/i]],
+ pkItem=k=>S.shCat.find(x=>x.id==k[0])||S.shCat.find(x=>k[1].test(x.n)),
+ BGE=e=>e=='Wedding'||e=='Engagement'||e=='Pre-wedding',
+ GM={a1:/drone/i,a5:/led/i,a6:/magic|mirror/i,a7:/360/i,a8:/print/i};
 IC.video='M3 6h12v12H3zM15 10l6-3v10l-6-3';IC.undo='M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3';IC.check='M5 12l5 5 9-10';IC.copy2='M9 9h11v11H9zM5 15V4h11';
 
 const clone=o=>JSON.parse(JSON.stringify(o)),
- L=()=>{S.shoots=S.shoots||[];S.team=S.team||[];S.shBin=S.shBin||[];if(!S.shCat||!S.shCat.length)S.shCat=DEF();S.shLists=S.shLists||[];if(!S.shCols)S.shCols=[{id:'note',name:'Note'}];S.inventory=S.inventory||[]},
+ L=()=>{S.shoots=S.shoots||[];S.team=S.team||[];S.shBin=S.shBin||[];if(!S.shCat||!S.shCat.length)S.shCat=DEF();if(!S.shPk){S.shPk=1;DEF().filter(d=>/^a[5-8]$/.test(d.id)).forEach(d=>{if(!S.shCat.some(y=>y.id==d.id||PKG.find(q=>q[0]==d.id)[1].test(y.n)))S.shCat.push(d)})}S.shLists=S.shLists||[];if(!S.shCols)S.shCols=[{id:'note',name:'Note'}];S.inventory=S.inventory||[]},
  fs=d=>d?new Date(d+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'Date not fixed',
  tm=t=>{if(!t)return'';const a=t.split(':'),H=+a[0];return(H%12||12)+':'+a[1]+' '+(H<12?'AM':'PM')},
  addD=(d,n)=>{const x=new Date(d+'T00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')},
@@ -3182,8 +3202,9 @@ function dayIn(){const l=(dm()[SEL]||[]).slice().sort((a,b)=>(a.d.time||'99:99')
  f=new Date(SEL+'T00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),
  tg=(t,c)=>`<span class="xt ${c||''}">${t}</span>`;
  const evs=l.map(x=>{const s=x.s,d=x.d,n=ph(s.phone||''),
-  st=(d.staff||[]).map(z=>S.team.find(t=>t.id==z.id)).filter(Boolean),gr=d.gear||[],sv=(d.svc||[]).map(z=>z.n);
+  st=(d.staff||[]).map(z=>S.team.find(t=>t.id==z.id)).filter(Boolean),gr=d.gear||[],sv=(d.svc||[]).map(z=>z.n+pkWho(z));
   return `<div class="ev"><div class="ev-h"><div><b class="ev-t">${esc(evN(s))}</b><small>${esc(s.name)}${n?' · '+fph(n):''}</small></div><span class="chip ${SC[s.status]}">${s.status}</span></div>
+${s.bride||s.groom?`<div class="ev-r"><i>Couple</i><div>${tg(esc([s.bride,s.groom].filter(Boolean).join(' & ')))}</div></div>`:''}
 <div class="ev-r"><i>Days</i><div>${s.days.map((q,j)=>tg('Day '+(j+1)+' · '+fs(q.date),j==x.i?'now':'no')).join('')}</div></div>
 <div class="ev-r"><i>Time</i><div>${d.time?tm(d.time)+(d.end?' – '+tm(d.end):''):'Time not fixed'}</div></div>
 ${d.venue?`<div class="ev-r"><i>Place</i><div>${esc(d.venue)}</div></div>`:''}
@@ -3206,7 +3227,7 @@ function card(s,i){const b=bal(s),ds=dts(s),dt=ds[0]?new Date(ds[0]+'T00:00'):nu
  gc=new Set(s.days.flatMap(d=>(d.gear||[]).map(g=>g.gid))).size,
  rng=ds.length>1?fs(ds[0])+' – '+fs(ds[ds.length-1]):fs(ds[0]||'');
  return `<div class="card sc" ${aos(i)} onclick="shOpen('${s.id}')"><div class="sc-t"><div class="sc-d"><b>${dt?dt.getDate():'–'}</b><small>${dt?dt.toLocaleDateString('en-IN',{month:'short'}):'No date'}</small></div><button type="button" class="chip ${SC[s.status]}" onclick="event.stopPropagation();shCyc('${s.id}')" title="Tap to change status">${s.status}</button></div>
-<div class="sc-m"><b>${esc(evN(s))}</b><span class="sc-n">${esc(s.name)}</span><small>${rng} · ${s.days.length} day${s.days.length>1?'s':''}</small><small>Staff: ${st.length?esc(st.join(', ')):'not added'}</small><small>Equipment: ${gc?gc+' item'+(gc>1?'s':''):'none'}</small></div>
+<div class="sc-m"><b>${esc(evN(s))}</b><span class="sc-n">${esc(s.name)}</span>${s.bride||s.groom?`<small>${esc([s.bride,s.groom].filter(Boolean).join(' & '))}</small>`:''}<small>${rng} · ${s.days.length} day${s.days.length>1?'s':''}</small><small>Staff: ${st.length?esc(st.join(', ')):'not added'}</small><small>Equipment: ${gc?gc+' item'+(gc>1?'s':''):'none'}</small></div>
 <div class="sc-r"><b class="${b?'wait':'ok'}">${!live(s)?'Cancelled':b?'Balance '+M(b):'Paid ✓'}</b><span style="display:flex;gap:6px"><button type="button" class="btn" style="padding:7px 10px" aria-label="Edit shoot" onclick="event.stopPropagation();shForm('${s.id}')">${ico('edit',14)}</button><button type="button" class="btn" style="padding:7px 10px" aria-label="Delete shoot" onclick="event.stopPropagation();shDel('${s.id}')">${ico('trash',14)}</button></span></div></div>`}
 window.shBillBtn=id=>{const s=S.shoots.find(x=>x.id==id);if(!s)return;if(!live(s))return shOpen(id);if(!inv(s)){shGen(id);shOpen(id)}else shOpen(id)};
 let BF='all';
@@ -3230,7 +3251,7 @@ function billsView(l){
 <p class="sm" style="margin:6px 0 0">${r.v?'Received '+M(r.pd)+(r.b?' · Balance '+M(r.b):''):'Bill not made yet · shoot total '+M(r.tot)}</p>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${r.v?(r.b?bt(' pri',`shPay('${s.id}')`,'','Receive '+M(r.b)):''):bt(' pri',`shGen('${s.id}')`,'bill','Make bill')}${bt('',`shForm('${s.id}')`,'edit','Edit')}${r.v?bt('',`shPrint('${s.id}','a4')`,'print','Print'):''}${bt('',`shWa('${s.id}')`,'chat','WhatsApp')}</div></div>`}).join('')}
 function shootPage(){L();
- const L2=()=>S.shoots.filter(s=>okF(s,F)&&has(Object.assign({},s,{evn:evN(s)}),['name','phone','id','evn']));
+ const L2=()=>S.shoots.filter(s=>okF(s,F)&&has(Object.assign({},s,{evn:evN(s)}),['name','phone','id','evn','bride','groom']));
  R=()=>{if(F=='bills')return billsView(L2());const l=sorted(L2());return l.length?'<div class="sg5">'+l.map(card).join('')+'</div>':'<p class="sub">No shoots found. Tap “New shoot” to book one.</p>'};
  const chips=FL.map(([k,l])=>`<button class="btn" style="padding:8px 16px;font-size:13px${F==k?';background:var(--ink);color:#fff':''}" onclick="shF('${k}')">${l} · ${S.shoots.filter(s=>okF(s,k)).length}</button>`).join('');
  return head('Shoot Booking','Tap a date to see the event, staff and equipment booked for that day.',`<span class="acts"><button class="btn" onclick="shPrice()">${ico('tag',17)}Price list</button><button class="btn" onclick="shTeam()">${ico('users',17)}Team</button>${S.shBin.length?`<button class="btn" onclick="shBin()">${ico('undo',17)}Recycle bin · ${S.shBin.length}</button>`:''}${pb('New shoot','shForm()')}</span>`)+
@@ -3244,12 +3265,13 @@ const newDay=p=>({k:uid(),date:p&&p.date?addD(p.date,1):'',time:'',end:'',venue:
  arr=(i,k)=>i<0?SF.extras:SF.days[i][k],
  vis=()=>(SF.type=='Both'?['Photography','Videography','Add-on']:[SF.type,'Add-on']).concat(lists('day'));
 window.shForm=function(id,date){L();const o=id&&S.shoots.find(x=>x.id==id);
- SF=o?Object.assign(clone(o),{edit:1}):{id:'',name:'',phone:'',ev:'Wedding',evo:'',type:'Both',venue:'',notes:'',status:'Confirmed',days:(date?String(date).split(','):['']).map(d=>Object.assign(newDay(),{date:d})),extras:[],disc:{t:'amt',v:0},gst:0,adv:0,mode:'Cash'};
+ SF=o?Object.assign(clone(o),{edit:1}):{id:'',name:'',phone:'',bdate:T,bride:'',groom:'',ev:'Wedding',evo:'',type:'Both',venue:'',notes:'',status:'Confirmed',days:(date?String(date).split(','):['']).map(d=>Object.assign(newDay(),{date:d})),extras:[],disc:{t:'amt',v:0},gst:0,adv:0,mode:'Cash'};
  const v=SF;
  mod(`<h2>${v.edit?'Edit shoot · '+esc(v.id):'New shoot booking'}</h2><form id="shf" autocomplete="off" onsubmit="event.preventDefault();sfSave(0)" oninput="sfRead();sfSum()" onchange="sfRead();sfSum()" onkeydown="if(event.key=='Enter'&&event.target.tagName=='INPUT')event.preventDefault()">
-<div class="shs"><h3><i>1</i>Customer & event</h3><div class="fg"><label>Customer name<input class="in" name="cn" required value="${esc(v.name)}"></label><label>WhatsApp number (10 digits)<input class="in" name="cp" type="tel" required value="${esc(v.phone)}"></label>
+<div class="shs"><h3><i>1</i>Customer & event</h3><div class="fg"><label>Booking date<input class="in" name="bd" type="date" value="${v.bdate||v.created||T}"></label><label>Customer name<input class="in" name="cn" required value="${esc(v.name)}"></label><label>WhatsApp number (10 digits)<input class="in" name="cp" type="tel" required value="${esc(v.phone)}"></label>
 <label>Event<select class="in" name="ev">${EV.map(e=>`<option${e==v.ev?' selected':''}>${e}</option>`).join('')}</select><input class="in" name="evo" placeholder="Type the event name" value="${esc(v.evo||'')}" style="${v.ev=='Others'?'':'display:none'}"></label>
 <label>Status<select class="in" name="st">${ST.concat('Cancelled').map(e=>`<option${e==v.status?' selected':''}>${e}</option>`).join('')}</select></label></div>
+<div class="fg" id="sfBG" style="${BGE(v.ev)?'':'display:none'}"><label>Bride name<input class="in" name="bn" value="${esc(v.bride||'')}"></label><label>Groom name<input class="in" name="gn" value="${esc(v.groom||'')}"></label></div><div id="sfTop"></div>
 <label>What do they want?</label><div class="shp">${[['Photography','cam','Photography'],['Videography','video','Videography'],['Both','frame','Photo + Video']].map(([k,ic,t])=>`<label><input type="radio" name="ty" value="${k}"${v.type==k?' checked':''}><span>${ico(ic,18)}${t}</span></label>`).join('')}</div>
 <div class="fg"><label>Main venue / location (optional)<input class="in" name="venue" value="${esc(v.venue)}" placeholder="Used for new days"></label><label>Notes (optional)<input class="in" name="notes" value="${esc(v.notes)}"></label></div></div>
 <div class="shs"><h3><i>2</i>Shoot days · team · gear</h3><p class="sm" style="margin:-4px 0 12px">Date and time are optional. Add Day 2, Day 3… for multi-day events — each day has its own services, staff and gear.</p>
@@ -3258,7 +3280,8 @@ window.shForm=function(id,date){L();const o=id&&S.shoots.find(x=>x.id==id);
 <div class="shs"><h3><i>3</i>Extras & deliverables</h3><div id="sfExt"></div></div>
 <div class="shs"><h3><i>4</i>Price & payment</h3><div class="fg"><label>Discount<span style="display:flex;gap:8px"><select class="in" name="dt" style="max-width:90px"><option value="amt"${v.disc.t=='amt'?' selected':''}>₹</option><option value="pct"${v.disc.t=='pct'?' selected':''}>%</option></select><input class="in" name="dv" type="number" min="0" step="any" value="${v.disc.v||0}"></span></label>
 <label>GST<select class="in" name="gst">${['0','5','12','18'].map(g=>`<option${g==String(v.gst)?' selected':''}>${g}</option>`).join('')}</select></label>
-${v.edit?'':`<label>Advance received now (₹)<input class="in" name="adv" type="number" min="0" step="any" value="${v.adv||0}"></label><label>Payment mode<select class="in" name="mode">${['Cash','UPI','Card','Bank transfer'].map(m=>`<option>${m}</option>`).join('')}</select></label>`}</div>${v.edit?'<h4>Payments received · edit, remove or add</h4><div id="sfPays"></div><button type="button" class="btn" style="padding:8px 14px;font-size:13px;margin:0 0 14px" onclick="sfPadd()">+ Add payment</button>':''}<div class="shn" id="sfNums"></div></div>
+${v.edit?'':`<label>Advance received now (₹)<input class="in" name="adv" type="number" min="0" step="any" value="${v.adv||0}"></label><label>Payment mode<select class="in" name="mode">${MODES.map(m=>`<option${m==v.mode?' selected':''}>${m}</option>`).join('')}</select></label>`}
+</div>${v.edit?'<h4>Payments received · edit, remove or add</h4><div id="sfPays"></div><button type="button" class="btn" style="padding:8px 14px;font-size:13px;margin:0 0 14px" onclick="sfPadd()">+ Add payment</button>':''}<div class="shn" id="sfNums"></div></div>
 <div class="bt"><button type="button" class="btn" onclick="X()">Cancel</button><button class="btn">Save shoot</button><button type="button" class="btn pri" onclick="sfSave(1)">${ico('bill',16)}Save & make bill</button></div></form>`,'shw');
  sfPaint()};
 const MODES=['Cash','UPI','Card','Bank transfer'];
@@ -3268,8 +3291,9 @@ window.sfPset=(j,f,v)=>{SF.pay[j][f]=f=='a'?(+v||0):v;sfSum()};
 window.sfPdel=j=>{SF.pay.splice(j,1);sfPays();sfSum()};
 window.sfPadd=()=>{SF.pay=SF.pay||[];SF.pay.push({id:uid(),d:T,a:0,m:'Cash',n:''});sfPays();sfSum()};
 window.sfRead=function(){const f=$('#shf');if(!f||!SF)return;const e=f.elements,g=n=>e[n]?e[n].value:'';
- SF.name=g('cn');SF.phone=g('cp');SF.ev=g('ev');SF.evo=g('evo');SF.status=g('st');SF.venue=g('venue');SF.notes=g('notes');SF.disc={t:g('dt')||'amt',v:+g('dv')||0};SF.gst=+g('gst')||0;if(e.adv){SF.adv=+g('adv')||0;SF.mode=g('mode')}
+ SF.name=g('cn');SF.phone=g('cp');const pe0=SF.ev;SF.ev=g('ev');SF.bdate=g('bd');SF.bride=g('bn');SF.groom=g('gn');SF.evo=g('evo');SF.status=g('st');SF.venue=g('venue');SF.notes=g('notes');SF.disc={t:g('dt')||'amt',v:+g('dv')||0};SF.gst=+g('gst')||0;if(e.adv){SF.adv=+g('adv')||0;SF.mode=g('mode')}
  if(e.evo)e.evo.style.display=SF.ev=='Others'?'':'none';
+ if(pe0!==SF.ev){const bg=$('#sfBG');if(bg)bg.style.display=BGE(SF.ev)?'':'none';sfTopPaint()}
  const t=(f.querySelector('input[name=ty]:checked')||{}).value;if(t&&t!=SF.type){SF.type=t;sfPaint()}};
 function row(x,i,k,j,w){const un=k=='gear',gr=un?(S.inventory.find(g=>g.id==x.gid)||{}):null,free=un?gFree(gr,i<0?'':SF.days[i].date,i,SF):0;
  return `<div class="sl"><b>${esc(x.n)}</b><div class="sl-c"><button type="button" class="stb" aria-label="Less" onclick="sfQty(${i},'${k}',${j},-1)">−</button><input class="in sq" type="number" min="0" step="any" aria-label="Quantity" value="${x.q}" oninput="sfSet(${i},'${k}',${j},'q',this.value)" onchange="sfPaint()"><button type="button" class="stb" aria-label="More" onclick="sfQty(${i},'${k}',${j},1)">+</button><span>×</span><input class="in sr" type="number" min="0" step="any" aria-label="Rate" value="${x.r}" oninput="sfSet(${i},'${k}',${j},'r',this.value)" onchange="sfPaint()">${un&&!x.bill?'<b class="sl-a ok">Included</b>':`<b class="sl-a">${M(r2(x.q*x.r))}</b>`}<button type="button" class="stb" aria-label="Remove" onclick="sfDel(${i},'${k}',${j})">${ico('trash',13)}</button></div>
@@ -3289,21 +3313,52 @@ ${(d.staff||[]).length?'<div style="margin-top:10px">'+d.staff.map((x,j)=>{const
 <h4>Equipment for this day</h4><div class="sg">${gr}</div>${(d.gear||[]).length?d.gear.map((x,j)=>row(x,i,'gear',j)).join(''):''}
 <label style="margin-top:14px">Day note (optional)<input class="in" value="${esc(d.note)}" oninput="sfDset(${i},'note',this.value)"></label></div>`}
 function sfExtras(){return chips(-1,['Extras'].concat(lists('extra')))+((SF.extras||[]).length?'<h4>Selected · edit qty or price</h4>'+SF.extras.map((x,j)=>row(x,-1,'extras',j)).join(''):'')+cust(-1)}
-window.sfPaint=function(){const a=$('#sfDays'),b=$('#sfExt');if(!a||!SF)return;a.innerHTML=SF.days.map(sfDay).join('');b.innerHTML=sfExtras();sfPays();sfSum()};
+function pkNames(z){return (z.sf||[]).map(i=>(S.team.find(t=>t.id==i)||{}).name).filter(Boolean)}
+function pkWho(z){const n=pkNames(z);return n.length?' → '+n.join(', '):''}
+function pkInfo(x){const g=x.gid&&S.inventory.find(y=>y.id==x.gid),n=pkNames(x),a=[];if(g)a.push('Equipment: '+esc(g.name)+(+x.gq>1?' × '+x.gq:''));if(n.length)a.push('Staff: '+esc(n.join(', ')));return a.length?'<small class="sm" style="display:block;font-weight:600">'+a.join(' · ')+'</small>':''}
+/* when a package item is added: fill equipment + staff from what was used last time (or a matching gear name) */
+function pkPre(z,d){const k=PKG.find(q=>q[0]==z.sid||q[1].test(z.n));let gid=(S.pkGear||{})[z.sid];if(gid&&!S.inventory.some(g=>g.id==gid))gid='';
+ if(!gid&&k&&GM[k[0]]){const g=S.inventory.find(y=>GM[k[0]].test(y.name));if(g)gid=g.id}
+ if(gid){z.gid=gid;z.gq=Math.max(1,+(S.pkQty||{})[z.sid]||1)}
+ const ix=SF.days.indexOf(d),sf=((S.pkStaff||{})[z.sid]||[]).filter(id=>S.team.some(t=>t.id==id)&&!busyAt(id,d.date,ix,SF));if(sf.length)z.sf=sf}
+/* keep Day equipment + team in step with what package items point to (only touches entries added by a package item) */
+function pkSync(d){d.gear=d.gear||[];d.staff=d.staff||[];const ug={},us=new Set();
+ (d.svc||[]).forEach(x=>{if(x.gid)ug[x.gid]=(ug[x.gid]||0)+Math.max(1,+x.gq||1);(x.sf||[]).forEach(i=>us.add(i))});
+ Object.keys(ug).forEach(gid=>{const e=d.gear.find(z=>z.gid==gid);if(!e){const g=S.inventory.find(y=>y.id==gid);if(g)d.gear.push({gid,n:g.name,q:ug[gid],r:g.rate,bill:false,auto:1})}else if(e.auto)e.q=ug[gid]});
+ us.forEach(id=>{if(!d.staff.some(z=>z.id==id)){const m=S.team.find(t=>t.id==id);if(m)d.staff.push({id,pay:m.pay||0,auto:1})}});
+ d.gear=d.gear.filter(z=>!z.auto||ug[z.gid]);d.staff=d.staff.filter(z=>!z.auto||us.has(z.id))}
+window.pkQty=(sid,v,rel)=>{const d=SF.days[0],z=(d.svc||[]).find(x=>x.sid==sid);if(!z)return;z.gq=Math.max(1,Math.round(rel?(+z.gq||1)+v:(+v||1)));S.pkQty=S.pkQty||{};S.pkQty[sid]=z.gq;pkSync(d);sfPaint()};
+window.pkGear=(sid,gid)=>{const d=SF.days[0],z=(d.svc||[]).find(x=>x.sid==sid);if(!z)return;z.gid=gid||'';z.gq=gid?Math.max(1,+(S.pkQty||{})[sid]||1):1;S.pkGear=S.pkGear||{};if(gid)S.pkGear[sid]=gid;else delete S.pkGear[sid];pkSync(d);sfPaint()};
+window.pkStaff=(sid,mid)=>{const d=SF.days[0],z=(d.svc||[]).find(x=>x.sid==sid);if(!z)return;z.sf=z.sf||[];const k=z.sf.indexOf(mid);if(k>=0)z.sf.splice(k,1);else z.sf.push(mid);S.pkStaff=S.pkStaff||{};S.pkStaff[sid]=z.sf.slice();pkSync(d);sfPaint()};
+window.pkQG=()=>{const n=($('#pgn').value||'').trim(),q=+$('#pgq').value||1,r=+$('#pgr').value||0;if(!n)return toast('Type the equipment name');S.inventory.unshift({id:uid(),name:n,category:'Others',qty:q,available:q,rate:r,bc:''});window.PKO=1;save();sfPaint();toast(n+' added to Gear')};
+window.pkQT=()=>{const n=($('#ptn').value||'').trim();if(!n)return toast('Type the name');S.team.push({id:uid(),name:n,role:$('#ptr').value,phone:'',pay:+$('#ptp').value||0});window.PKO=1;save();sfPaint();toast(n+' added to team')};
+function sfTopPaint(){const e=$('#sfTop');if(!e||!SF)return;const d0=SF.days[0],w=SF.ev=='Wedding'?'Wedding':'Event',
+ pk=PKG.map(pkItem).filter(Boolean),svc=x=>(d0.svc||[]).find(z=>z.sid==x.id),
+ panel=x=>{const z=svc(x),n=pk.indexOf(x)+1,g=z.gid&&S.inventory.find(y=>y.id==z.gid),w1=[];
+  if(g){const nd=(d0.svc||[]).reduce((a,y)=>a+(y.gid==g.id?Math.max(1,+y.gq||1):0),0),fr=gFree(g,d0.date,0,SF);if(nd>fr)w1.push('⚠ Need '+nd+' '+esc(g.name)+' but only '+Math.max(0,fr)+' free on this date')}
+  S.team.forEach(m=>{if((z.sf||[]).includes(m.id)){const b=busyAt(m.id,d0.date,0,SF);if(b)w1.push('⚠ '+esc(m.name)+' is already booked ('+esc(b)+')')}});
+  const eq=S.inventory.length?`<div style="display:flex;gap:8px;align-items:center"><select class="in" style="flex:1;min-width:0" onchange="pkGear('${x.id}',this.value)"><option value="">No equipment</option>${S.inventory.map(y=>`<option value="${y.id}"${z.gid==y.id?' selected':''}>${esc(y.name)} · ${Math.max(0,gFree(y,d0.date,0,SF))} free</option>`).join('')}</select>${g?`<span class="sl-c" style="flex:none" title="How many do you need?"><button type="button" class="stb" aria-label="Less" onclick="pkQty('${x.id}',-1,1)">−</button><input class="in sq" type="number" min="1" aria-label="Quantity" value="${z.gq||1}" onchange="pkQty('${x.id}',this.value)"><button type="button" class="stb" aria-label="More" onclick="pkQty('${x.id}',1,1)">+</button></span>`:''}</div>`:'<span class="sm">No equipment added yet. Use Quick add below.</span>',
+  st=S.team.length?`<div class="pkp">${S.team.map(m=>{const on=(z.sf||[]).includes(m.id),b=busyAt(m.id,d0.date,0,SF);return `<button type="button" class="${on?'on':''}${b?' busy':''}" onclick="pkStaff('${x.id}','${m.id}')">${esc(m.name)}<small> · ${esc(m.role)}</small>${b?' ⚠':''}</button>`}).join('')}</div>`:'<span class="sm">No team yet. Use Quick add below.</span>';
+  return `<div class="pkr"><b>${n}. ${esc(x.n)}</b><div class="pkl"><i>Equipment</i><div>${eq}</div></div><div class="pkl"><i>Staff</i>${st}</div>${w1.map(t=>`<div class="pkw">${t}</div>`).join('')}</div>`};
+ e.innerHTML=`<div class="fg"><label>${w} date<input class="in" type="date" value="${d0.date}" onchange="sfDset(0,'date',this.value);sfPaint()"></label><label>${w} time<input class="in" type="time" value="${d0.time}" oninput="sfDset(0,'time',this.value)" onchange="sfPaint()"></label></div>
+<label>Package · tap the items, then pick equipment and staff for each (Day 1)</label><div class="sg">${pk.map((x,n)=>`<button type="button" class="svc${svc(x)?' on':''}" onclick="sfSv(0,'${x.id}')"><b>${n+1}. ${esc(x.n)}</b><small>${M(x.r)} / ${x.u}</small>${svc(x)?'<em>✓</em>':''}</button>`).join('')}</div>
+${pk.filter(svc).map(panel).join('')}
+<details class="shqa" style="margin:12px 0 0"${window.PKO?' open':''} ontoggle="window.PKO=this.open"><summary>+ Quick add equipment or team member</summary><div class="cu"><input class="in" id="pgn" placeholder="Equipment (e.g. LED wall)"><input class="in" id="pgq" type="number" min="1" placeholder="How many"><input class="in" id="pgr" type="number" min="0" placeholder="Rent ₹/day"><button type="button" class="btn" onclick="pkQG()">Add</button></div><div class="cu"><input class="in" id="ptn" placeholder="Team member name"><select class="in" id="ptr">${ROLES.map(r=>`<option>${r}</option>`).join('')}</select><input class="in" id="ptp" type="number" min="0" placeholder="Day pay ₹"><button type="button" class="btn" onclick="pkQT()">Add</button></div></details>`}
+window.sfPaint=function(){const a=$('#sfDays'),b=$('#sfExt');if(!a||!SF)return;a.innerHTML=SF.days.map(sfDay).join('');b.innerHTML=sfExtras();sfTopPaint();sfPays();sfSum()};
 window.sfSum=function(){const e=$('#sfNums');if(!e||!SF)return;const c=calc(SF),pd=SF.edit?fPaid(SF):(+SF.adv||0),bl=Math.max(0,r2(c.total-pd));
  e.innerHTML=c.days.map((d,i)=>`<div><span>Day ${i+1}${SF.days[i].date?' · '+fs(SF.days[i].date):''}</span><b>${M(d.sub)}</b></div>`).join('')+(c.exs?`<div><span>Extras</span><b>${M(c.exs)}</b></div>`:'')+`<div><span>Subtotal</span><b>${M(c.sub)}</b></div>`+(c.disc?`<div><span>Discount</span><b>− ${M(c.disc)}</b></div>`:'')+(c.gst?`<div><span>GST ${c.gp}%</span><b>${M(c.gst)}</b></div>`:'')+`<div class="tt"><span>Total</span><b>${M(c.total)}</b></div><div><span>${SF.edit?'Received so far':'Advance'}</span><b>${M(pd)}</b></div>${!SF.edit&&pd>c.total+.001?'<div><span style="color:var(--r);font-weight:700">⚠ Advance is more than the total</span><b></b></div>':''}<div><span>Balance</span><b class="${bl?'wait':'ok'}">${bl?M(bl):'Paid ✓'}</b></div><div class="in2"><span>Team day pay (internal)</span><b>${M(c.cost)}</b></div><div class="in2"><span>Estimated profit (before other costs)</span><b>${M(r2(c.tx-c.cost))}</b></div>`};
 window.sfAddDay=()=>{SF.days.push(newDay(SF.days[SF.days.length-1]));sfPaint()};
 window.sfCopy=i=>{const d=clone(SF.days[i]);d.k=uid();d.date=d.date?addD(d.date,1):'';SF.days.splice(i+1,0,d);sfPaint()};
 window.sfRm=i=>{if(SF.days.length<2)return;SF.days.splice(i,1);sfPaint()};
 window.sfDset=(i,f,v)=>{SF.days[i][f]=v};
-window.sfSv=(i,id)=>{const c=S.shCat.find(x=>x.id==id),a=arr(i,i<0?'extras':'svc'),k=a.findIndex(z=>z.sid==id);if(k>=0)a.splice(k,1);else a.push({sid:id,n:c.n,r:c.r,q:1,u:c.u});sfPaint()};
+window.sfSv=(i,id)=>{const c=S.shCat.find(x=>x.id==id),a=arr(i,i<0?'extras':'svc'),k=a.findIndex(z=>z.sid==id);if(k>=0)a.splice(k,1);else{const z={sid:id,n:c.n,r:c.r,q:1,u:c.u};a.push(z);if(i>=0)pkPre(z,SF.days[i])}if(i>=0)pkSync(SF.days[i]);sfPaint()};
 window.sfCust=i=>{const z=i<0?'x':i,n=($('#cn'+z).value||'').trim(),p=+$('#cp'+z).value;if(!n)return toast('Type the item name');if(!(p>=0)||$('#cp'+z).value==='')return toast('Enter the price');arr(i,i<0?'extras':'svc').push({sid:null,n,r:p,q:1,u:'piece'});sfPaint()};
-window.sfQty=(i,k,j,d)=>{const x=arr(i,k)[j];x.q=Math.max(0,r2((+x.q||0)+d));sfPaint()};
-window.sfSet=(i,k,j,f,v)=>{const x=arr(i,k)[j];x[f]=f=='bill'?!!v:(+v||0);sfSum()};
-window.sfDel=(i,k,j)=>{arr(i,k).splice(j,1);sfPaint()};
-window.sfStaff=(i,id)=>{const d=SF.days[i],k=d.staff.findIndex(x=>x.id==id),m=S.team.find(t=>t.id==id);if(k>=0)d.staff.splice(k,1);else d.staff.push({id,pay:m.pay||0});sfPaint()};
+window.sfQty=(i,k,j,d)=>{const x=arr(i,k)[j];if(k=='gear')delete x.auto;x.q=Math.max(0,r2((+x.q||0)+d));sfPaint()};
+window.sfSet=(i,k,j,f,v)=>{const x=arr(i,k)[j];if(k=='gear'&&f=='q')delete x.auto;x[f]=f=='bill'?!!v:(+v||0);sfSum()};
+window.sfDel=(i,k,j)=>{arr(i,k).splice(j,1);if(i>=0&&k=='svc')pkSync(SF.days[i]);sfPaint()};
+window.sfStaff=(i,id)=>{const d=SF.days[i],k=d.staff.findIndex(x=>x.id==id),m=S.team.find(t=>t.id==id);if(k>=0){d.staff.splice(k,1);(d.svc||[]).forEach(x=>{x.sf=(x.sf||[]).filter(y=>y!=id)})}else d.staff.push({id,pay:m.pay||0});sfPaint()};
 window.sfPay=(i,j,v)=>{SF.days[i].staff[j].pay=+v||0;sfSum()};
-window.sfGear=(i,id)=>{const d=SF.days[i],k=d.gear.findIndex(x=>x.gid==id),g=S.inventory.find(x=>x.id==id);if(k>=0)d.gear.splice(k,1);else d.gear.push({gid:id,n:g.name,q:1,r:g.rate,bill:false});sfPaint()};
+window.sfGear=(i,id)=>{const d=SF.days[i],k=d.gear.findIndex(x=>x.gid==id),g=S.inventory.find(x=>x.id==id);if(k>=0){d.gear.splice(k,1);(d.svc||[]).forEach(x=>{if(x.gid==id)x.gid=''})}else d.gear.push({gid:id,n:g.name,q:1,r:g.rate,bill:false});sfPaint()};
 window.sfQS=()=>{const n=($('#qsn').value||'').trim();if(!n)return toast('Type the name');S.team.push({id:uid(),name:n,role:$('#qsr').value,phone:'',pay:+$('#qsp').value||0});$('#qsn').value='';$('#qsp').value='';save();sfPaint();toast(n+' added to team')};
 const billSig=x=>{const c=calc(x);return JSON.stringify([x.name,c.total,c.disc,c.gst,c.days.map(d=>d.ls.map(l=>[l.n,l.q,l.r])),c.ex.map(l=>[l.n,l.q,l.r]),(x.days||[]).map(d=>d.date)])};
 function shCancelAsk(s){const pd=paid(s),v=inv(s);let m='Cancel shoot '+s.id+' for '+s.name+'?\n\n• It leaves the calendar, so staff and gear become free.';if(v)m+='\n• Bill '+v.id+' ('+M(v.amount)+') will be voided. You can recover it from Bill history.';if(pd>0)m+='\n• '+M(pd)+' was already received. You will be asked what to do with it next.';return confirm(m)}
@@ -3317,7 +3372,7 @@ function sfSave(mk){sfRead();const v=SF;if(!v.name.trim())return toast('Enter th
  if(v.status!='Completed'&&v.status!='Cancelled'){const o0=v.edit?S.shoots.find(x=>x.id==v.id):null,pd0=v.days.map((z,q)=>({z,q})).filter(({z})=>z.date&&z.date<T&&!(o0&&((o0.days.find(y=>y.k==z.k)||{}).date==z.date)));if(pd0.length&&!confirm('Day '+(pd0[0].q+1)+' date ('+fs(pd0[0].z.date)+') is in the past.\n\nSave anyway?'))return}
  const prob=[];v.days.forEach((d,i)=>{(d.staff||[]).forEach(z=>{const b=busyAt(z.id,d.date,i,v);if(b)prob.push((S.team.find(t=>t.id==z.id)||{}).name+' is already booked on '+fs(d.date)+' ('+b+')')});(d.gear||[]).forEach(x=>{const g=S.inventory.find(y=>y.id==x.gid);if(g&&+x.q>gFree(g,d.date,i,v))prob.push(x.n+' is short on '+fs(d.date))})});
  if(prob.length&&!confirm('Please check:\n\n• '+prob.join('\n• ')+'\n\nSave anyway?'))return;
- const o=clone(v);delete o.edit;delete o.adv;delete o.mode;o.name=o.name.trim();o.phone=ph(o.phone);let s,sg0=null,ps=null;
+ if(!v.bdate)v.bdate=T;const o=clone(v);delete o.edit;delete o.adv;delete o.mode;o.name=o.name.trim();o.phone=ph(o.phone);let s,sg0=null,ps=null;
  if(v.edit){s=S.shoots.find(x=>x.id==v.id);sg0=billSig(s);ps=s.status;const op=clone(s.pay||[]);o.pay=(o.pay||[]).filter(q=>+q.a>0);if(fPaid(Object.assign({},v,{pay:o.pay}))>calc(o).total+.01)return toast('Total received is more than the bill total');Object.assign(s,o);op.forEach(q=>{const n=s.pay.find(x=>x.id==q.id);if(!n)logP(s,'Removed',q);else if(+n.a!=+q.a||n.m!=q.m||n.d!=q.d)logP(s,'Edited',q)});invAdj(s,r2(payS(s)-op.reduce((a,x)=>a+(+x.a||0),0)))}else{o.id=nextId();o.created=T;o.pay=[];o.billLog=[];o.inv=null;if(v.adv>0)o.pay.push({id:uid(),d:T,a:Math.min(v.adv,calc(o).total||v.adv),m:v.mode,n:'Advance'});S.shoots.unshift(o);s=o}
  addCust(s.name,0,s.phone);const id=s.id,old=inv(s);let upd=false;
  let cx=false;if(v.edit&&ps!='Cancelled'&&s.status=='Cancelled'){if(shCancelAsk(s))cx=true;else s.status=ps}
@@ -3359,16 +3414,16 @@ window.shPayUndo=(id,lid)=>{const s=S.shoots.find(x=>x.id==id),e=s&&(s.payLog||[
  if(cur){logP(s,'Reverted',cur);invAdj(s,q.a-cur.a);Object.assign(cur,clone(q))}else{s.pay.push(clone(q));invAdj(s,q.a)}save();render();shOpen(id);toast('Payment recovered')};
 window.shPrint=(id,m)=>{const s=S.shoots.find(x=>x.id==id),v=s&&inv(s);if(!v)return toast('Make the bill first');if(m=='a4')printBill(v.id);else albumBill(v.id,m)};
 window.shWa=id=>{const s=S.shoots.find(x=>x.id==id);if(!s)return;const c=calc(s),n=ph(s.phone||''),b=bal(s);
- const t=['Hello '+s.name+',','Your *'+evN(s)+'* shoot booking '+s.id+' with Eden Photography:',''].concat(s.days.map((d,i)=>{const l=c.days[i].ls.filter(x=>x.q*x.r>0||true).map(x=>x.n).join(', ');return '*Day '+(i+1)+'* · '+fs(d.date)+(d.time?' '+tm(d.time):'')+(d.venue?' · '+d.venue:'')+(l?'\n'+l+' – '+M(c.days[i].sub):'')})).concat(c.exs?['','Extras – '+M(c.exs)]:[],c.disc?['Discount – '+M(c.disc)]:[],c.gst?['GST – '+M(c.gst)]:[],['','Total: *'+M(c.total)+'*','Received: '+M(paid(s)),b?'Balance: *'+M(b)+'*':'Fully paid ✓','','Thank you!']).join('\n');
+ const t=['Hello '+s.name+',','Your *'+evN(s)+'* shoot booking '+s.id+' with Eden Photography:'].concat((s.bride||s.groom)?['Bride & Groom: '+[s.bride,s.groom].filter(Boolean).join(' & ')]:[],[''],s.days.map((d,i)=>{const l=c.days[i].ls.filter(x=>x.q*x.r>0||true).map(x=>x.n).join(', ');return '*Day '+(i+1)+'* · '+fs(d.date)+(d.time?' '+tm(d.time):'')+(d.venue?' · '+d.venue:'')+(l?'\n'+l+' – '+M(c.days[i].sub):'')})).concat(c.exs?['','Extras – '+M(c.exs)]:[],c.disc?['Discount – '+M(c.disc)]:[],c.gst?['GST – '+M(c.gst)]:[],['','Total: *'+M(c.total)+'*','Received: '+M(paid(s)),b?'Balance: *'+M(b)+'*':'Fully paid ✓','','Thank you!']).join('\n');
  open('https://wa.me/'+(n?'91'+n:'')+'?text='+encodeURIComponent(t),'_blank')};
 
 /* ---------- details ---------- */
 window.shOpen=function(id){const s=S.shoots.find(x=>x.id==id);if(!s)return;L();const c=calc(s),pd=paid(s),b=live(s)?Math.max(0,r2(c.total-pd)):0,v=inv(s),old=v&&r2(v.amount)!=c.total,pc=c.total?Math.min(100,pd/c.total*100):100;
  const nm=x=>(S.team.find(t=>t.id==x.id)||{name:'(removed)'}).name;
- mod(`<div class="shdt"><div class="ch"><div><h2 style="margin:0">${esc(s.name)}</h2><p class="sm" style="margin:2px 0 0">${esc(s.id)} · ${esc(evN(s))} · ${s.type=='Both'?'Photo + Video':s.type}${s.phone?' · '+fph(s.phone):''}</p></div><button class="chip ${SC[s.status]}" onclick="shCyc('${s.id}');shOpen('${s.id}')">${s.status}</button></div>
+ mod(`<div class="shdt"><div class="ch"><div><h2 style="margin:0">${esc(s.name)}</h2><p class="sm" style="margin:2px 0 0">${esc(s.id)} · ${esc(evN(s))} · ${s.type=='Both'?'Photo + Video':s.type}${s.phone?' · '+fph(s.phone):''}</p>${s.bride||s.groom?`<p class="sm" style="margin:2px 0 0"><b>${esc([s.bride,s.groom].filter(Boolean).join(' & '))}</b></p>`:''}${(s.bdate||s.created)?`<p class="sm" style="margin:2px 0 0">Booked on ${fd(s.bdate||s.created)}</p>`:''}</div><button class="chip ${SC[s.status]}" onclick="shCyc('${s.id}');shOpen('${s.id}')">${s.status}</button></div>
 <div class="ma"><div><small>Total</small><b>${M(c.total)}</b></div><div><small>Received</small><b>${M(pd)}</b></div><div><small>Balance</small><b class="${b?'wait':'ok'}">${!live(s)?'–':b?M(b):'Paid ✓'}</b></div></div><div class="bar"><i style="width:${pc}%"></i></div>
 <h3>Shoot days</h3>${s.days.map((d,i)=>`<div class="dd"><b><span>Day ${i+1} · ${fs(d.date)}${d.time?' · '+tm(d.time)+(d.end?' – '+tm(d.end):''):''}</span><span>${M(c.days[i].sub)}</span></b>${d.venue?`<p>${ico('pin',12)} ${esc(d.venue)}</p>`:''}
-${(d.svc||[]).map(x=>`<div class="pl"><span>${esc(x.n)}${x.q!=1?' × '+x.q:''}</span><span>${M(r2(x.q*x.r))}</span></div>`).join('')}
+${(d.svc||[]).map(x=>`<div class="pl"><span>${esc(x.n)}${x.q!=1?' × '+x.q:''}${pkInfo(x)}</span><span>${M(r2(x.q*x.r))}</span></div>`).join('')}
 ${(d.gear||[]).map(x=>`<div class="pl"><span>Gear · ${esc(x.n)}${x.q>1?' × '+x.q:''}</span><span>${x.bill?M(r2(x.q*x.r)):'Included'}</span></div>`).join('')}
 ${(d.staff||[]).length?`<p>Team: ${esc(d.staff.map(nm).join(', '))}</p>`:''}${d.note?`<p>Note: ${esc(d.note)}</p>`:''}</div>`).join('')}
 ${(s.extras||[]).length?`<h3>Extras</h3><div class="dd">${s.extras.map(x=>`<div class="pl"><span>${esc(x.n)}${x.q!=1?' × '+x.q:''}</span><span>${M(r2(x.q*x.r))}</span></div>`).join('')}</div>`:''}
