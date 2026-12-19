@@ -1343,6 +1343,17 @@ textarea.in{resize:vertical;font:inherit;min-height:72px}
 .pkp button.on{background:#cfe6df;box-shadow:inset 2px 2px 5px #a9cbc0,inset -2px -2px 5px #e8fff8}
 .pkp button.busy:not(.on){opacity:.55}
 .pkw{color:var(--r);font-size:11.5px;font-weight:800;margin:6px 0 0 92px}
+.pe{margin:12px 0 0;padding:14px;border-radius:18px;background:#fbfaf8;box-shadow:inset 2px 2px 6px var(--dk),inset -2px -2px 6px var(--lt)}
+.pe-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pe-h .av{width:34px;height:34px;font-size:12px}
+.pe-h small{color:var(--mu);font-weight:700}
+.pe-h label{margin:0 0 0 auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mu);font-weight:700}
+.pe-h .sr{width:96px;margin:0;padding:8px}
+.pe h5{font-size:12px;margin:12px 0 8px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px}
+.pe .sg{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.xl{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.xl span{display:inline-flex;align-items:center;gap:8px;padding:7px 8px 7px 14px;border-radius:30px;background:var(--bg);box-shadow:3px 3px 7px var(--dk),-3px -3px 7px var(--lt);font-weight:700;font-size:13px}
+.xl button{width:22px;height:22px;border-radius:50%;font-weight:800;color:var(--r)}
 @media(max-width:600px){.pkl{grid-template-columns:1fr;gap:4px}.pkl>i{padding-top:0}.pkw{margin-left:0}}
 .sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:9px 0;border-bottom:1px dashed #cfc7ba}
 .sl:last-child{border:0}
@@ -3202,13 +3213,13 @@ function dayIn(){const l=(dm()[SEL]||[]).slice().sort((a,b)=>(a.d.time||'99:99')
  f=new Date(SEL+'T00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),
  tg=(t,c)=>`<span class="xt ${c||''}">${t}</span>`;
  const evs=l.map(x=>{const s=x.s,d=x.d,n=ph(s.phone||''),
-  st=(d.staff||[]).map(z=>S.team.find(t=>t.id==z.id)).filter(Boolean),gr=d.gear||[],sv=(d.svc||[]).map(z=>z.n+pkWho(z));
+  st=(d.staff||[]).map(z=>{const m=S.team.find(t=>t.id==z.id);return m&&Object.assign({},m,{eqt:eqTxt(z)})}).filter(Boolean),gr=d.gear||[],sv=(d.svc||[]).map(z=>z.n+pkWho(z));
   return `<div class="ev"><div class="ev-h"><div><b class="ev-t">${esc(evN(s))}</b><small>${esc(s.name)}${n?' · '+fph(n):''}</small></div><span class="chip ${SC[s.status]}">${s.status}</span></div>
 ${s.bride||s.groom?`<div class="ev-r"><i>Couple</i><div>${tg(esc([s.bride,s.groom].filter(Boolean).join(' & ')))}</div></div>`:''}
 <div class="ev-r"><i>Days</i><div>${s.days.map((q,j)=>tg('Day '+(j+1)+' · '+fs(q.date),j==x.i?'now':'no')).join('')}</div></div>
 <div class="ev-r"><i>Time</i><div>${d.time?tm(d.time)+(d.end?' – '+tm(d.end):''):'Time not fixed'}</div></div>
 ${d.venue?`<div class="ev-r"><i>Place</i><div>${esc(d.venue)}</div></div>`:''}
-<div class="ev-r"><i>Staff</i><div>${st.map(t=>tg(esc(t.name)+' · '+esc(t.role))).join('')||tg('No staff added','no')}</div></div>
+<div class="ev-r"><i>Staff</i><div>${st.map(t=>tg(esc(t.name)+' · '+esc(t.role)+(t.eqt?' — '+esc(t.eqt):''))).join('')||tg('No staff added','no')}</div></div>
 <div class="ev-r"><i>Equipment</i><div>${gr.map(g=>tg(esc(g.n)+(g.q>1?' × '+g.q:''),'g')).join('')||tg('No equipment added','no')}</div></div>
 ${sv.length?`<div class="ev-r"><i>Work</i><div>${sv.map(z=>tg(esc(z),'n')).join('')}</div></div>`:''}
 <div class="ev-a"><button class="btn pri" onclick="shOpen('${s.id}')">Full details</button>${n?`<a class="btn" aria-label="Call" href="tel:${n}">${ico('phone',15)}Call</a><a class="btn" aria-label="WhatsApp" target="_blank" rel="noopener" href="https://wa.me/91${n}">${ico('chat',15)}WhatsApp</a>`:''}</div></div>`}).join('');
@@ -3268,13 +3279,13 @@ window.shForm=function(id,date){L();const o=id&&S.shoots.find(x=>x.id==id);
  SF=o?Object.assign(clone(o),{edit:1}):{id:'',name:'',phone:'',bdate:T,bride:'',groom:'',ev:'Wedding',evo:'',type:'Both',venue:'',notes:'',status:'Confirmed',days:(date?String(date).split(','):['']).map(d=>Object.assign(newDay(),{date:d})),extras:[],disc:{t:'amt',v:0},gst:0,adv:0,mode:'Cash'};
  const v=SF;
  mod(`<h2>${v.edit?'Edit shoot · '+esc(v.id):'New shoot booking'}</h2><form id="shf" autocomplete="off" onsubmit="event.preventDefault();sfSave(0)" oninput="sfRead();sfSum()" onchange="sfRead();sfSum()" onkeydown="if(event.key=='Enter'&&event.target.tagName=='INPUT')event.preventDefault()">
-<div class="shs"><h3><i>1</i>Customer & event</h3><div class="fg"><label>Booking date<input class="in" name="bd" type="date" value="${v.bdate||v.created||T}"></label><label>Customer name<input class="in" name="cn" required value="${esc(v.name)}"></label><label>WhatsApp number (10 digits)<input class="in" name="cp" type="tel" required value="${esc(v.phone)}"></label>
+<div class="shs"><h3><i>1</i>Customer & event</h3><div class="fg"><label>Customer name<input class="in" name="cn" required value="${esc(v.name)}"></label><label>WhatsApp number (10 digits)<input class="in" name="cp" type="tel" required value="${esc(v.phone)}"></label>
 <label>Event<select class="in" name="ev">${EV.map(e=>`<option${e==v.ev?' selected':''}>${e}</option>`).join('')}</select><input class="in" name="evo" placeholder="Type the event name" value="${esc(v.evo||'')}" style="${v.ev=='Others'?'':'display:none'}"></label>
-<label>Status<select class="in" name="st">${ST.concat('Cancelled').map(e=>`<option${e==v.status?' selected':''}>${e}</option>`).join('')}</select></label></div>
+</div>
 <div class="fg" id="sfBG" style="${BGE(v.ev)?'':'display:none'}"><label>Bride name<input class="in" name="bn" value="${esc(v.bride||'')}"></label><label>Groom name<input class="in" name="gn" value="${esc(v.groom||'')}"></label></div><div id="sfTop"></div>
 <label>What do they want?</label><div class="shp">${[['Photography','cam','Photography'],['Videography','video','Videography'],['Both','frame','Photo + Video']].map(([k,ic,t])=>`<label><input type="radio" name="ty" value="${k}"${v.type==k?' checked':''}><span>${ico(ic,18)}${t}</span></label>`).join('')}</div>
-<div class="fg"><label>Main venue / location (optional)<input class="in" name="venue" value="${esc(v.venue)}" placeholder="Used for new days"></label><label>Notes (optional)<input class="in" name="notes" value="${esc(v.notes)}"></label></div></div>
-<div class="shs"><h3><i>2</i>Shoot days · team · gear</h3><p class="sm" style="margin:-4px 0 12px">Date and time are optional. Add Day 2, Day 3… for multi-day events — each day has its own services, staff and gear.</p>
+<details class="shqa" style="margin:12px 0 0"${v.edit?' open':''}><summary>More details (optional) · booking date, status, venue, notes</summary><div class="fg" style="margin-top:10px"><label>Booking date<input class="in" name="bd" type="date" value="${v.bdate||v.created||T}"></label><label>Status<select class="in" name="st">${ST.concat('Cancelled').map(e=>`<option${e==v.status?' selected':''}>${e}</option>`).join('')}</select></label><label>Main venue / location<input class="in" name="venue" value="${esc(v.venue)}" placeholder="Used for new days"></label><label>Notes<input class="in" name="notes" value="${esc(v.notes)}"></label></div></details></div>
+<div class="shs"><h3><i>2</i>Shoot days · team · gear</h3><p class="sm" style="margin:-4px 0 12px">One block per shoot day. In each day: pick the work, then pick your team and the equipment each person takes. Date and time are optional.</p>
 <details class="shqa"><summary>+ Quick add a team member</summary><div class="cu"><input class="in" id="qsn" placeholder="Name"><select class="in" id="qsr">${ROLES.map(r=>`<option>${r}</option>`).join('')}</select><input class="in" id="qsp" type="number" min="0" placeholder="Day pay ₹"><button type="button" class="btn" onclick="sfQS()">Add</button></div></details>
 <div id="sfDays"></div><button type="button" class="btn" onclick="sfAddDay()">${ico('plus',16)}Add day</button></div>
 <div class="shs"><h3><i>3</i>Extras & deliverables</h3><div id="sfExt"></div></div>
@@ -3301,38 +3312,46 @@ ${un?`<div class="sl-s"><label class="sw"><input type="checkbox"${x.bill?' check
 function chips(i,cats){return cats.map(c=>{const l=S.shCat.filter(x=>x.c==c);if(!l.length)return'';const k=i<0?'extras':'svc';
  return `<h4>${catN(c)}</h4><div class="sg">${l.map(x=>{const on=arr(i,k).some(z=>z.sid==x.id);return `<button type="button" class="svc${on?' on':''}" onclick="sfSv(${i},'${x.id}')"><b>${esc(x.n)}</b><small>${M(x.r)} / ${x.u}</small>${(S.shCols||[]).map(cc=>x.x&&x.x[cc.id]?`<small>${esc(cc.name)}: ${esc(x.x[cc.id])}</small>`:'').join('')}${on?'<em>✓</em>':''}</button>`}).join('')}</div>`}).join('')}
 const cust=i=>{const z=i<0?'x':i;return `<div class="cu"><input class="in" id="cn${z}" placeholder="Custom item (e.g. Makeup, Frame)"><input class="in" id="cp${z}" type="number" min="0" placeholder="Price ₹"><button type="button" class="btn" onclick="sfCust(${i})">+ Add</button></div>`};
-function sfDay(d,i){const sub=r2(dLines(d).reduce((a,l)=>a+l.q*l.r,0));
+function sfDay(d,i){const sub=r2(dLines(d).reduce((a,l)=>a+l.q*l.r,0)),dn=i==0?(SF.ev=='Wedding'?'Wedding':'Event'):'';
  const tmz=S.team.map(m=>{const on=(d.staff||[]).some(x=>x.id==m.id),b=busyAt(m.id,d.date,i,SF);return `<button type="button" class="stf${on?' on':''}${b?' busy':''}" onclick="sfStaff(${i},'${m.id}')"><span class="av">${esc(ini(m.name))}</span><span><b>${esc(m.name)}</b><small>${esc(m.role)}${m.pay?' · '+M(m.pay)+'/day':''}</small>${b?`<i>Already booked · ${esc(b)}</i>`:''}</span></button>`}).join('')||'<p class="sm">No team members yet. Use “Quick add” above or the Team button.</p>';
+ const need=gid=>(d.staff||[]).reduce((a,s)=>a+((((s.eq||[]).find(e=>e.gid==gid))||{}).q*1||0),0);
+ const pc=(d.staff||[]).map((x,j)=>{if(x.more){x.xs=(x.xs||[]).concat(x.more);delete x.more}const m=S.team.find(t=>t.id==x.id)||{name:'(removed)',role:''},
+  ch=S.inventory.map(g=>{const e=(x.eq||[]).find(z=>z.gid==g.id),on=!!e,left=gFree(g,d.date,i,SF)-need(g.id)+(on?(+e.q||1):0);return `<button type="button" class="svc${on?' on':''}${left<=0&&!on?' full':''}" onclick="sfEq(${i},'${x.id}','${g.id}')"><b>${esc(g.name)}</b><small>${Math.max(0,left)} free</small>${on?'<em>✓</em>':''}${left<=0&&!on?'<i>Not free</i>':''}</button>`}).join('')||'<p class="sm">No gear yet. Add cameras and lights in the Gear page.</p>',
+  sel=(x.eq||[]).map(e=>{const g=S.inventory.find(y=>y.id==e.gid),fr=g?gFree(g,d.date,i,SF):0;return `<div class="sl-s"><span style="flex:1"><b>${esc(g?g.name:'(removed gear)')}</b></span><span class="sl-c"><button type="button" class="stb" aria-label="Less" onclick="sfEqQ(${i},'${x.id}','${e.gid}',-1)">−</button><b>${e.q}</b><button type="button" class="stb" aria-label="More" onclick="sfEqQ(${i},'${x.id}','${e.gid}',1)">+</button></span></div>${need(e.gid)>fr?`<div class="sl-w">⚠ Only ${Math.max(0,fr)} free on this date</div>`:''}`}).join('');
+  return `<div class="pe"><div class="pe-h"><span class="av">${esc(ini(m.name))}</span><b>${esc(m.name)}</b><small>${esc(m.role)}</small><label>Day pay ₹ (not on bill)<input class="in sr" type="number" min="0" aria-label="Day pay" value="${x.pay||0}" oninput="sfPay(${i},${j},this.value)"></label></div>
+<h5>Equipment ${esc(m.name)} takes · tap from your gear</h5><div class="sg">${ch}</div>${sel}
+<h5>Other items (optional) · add one by one</h5>${(x.xs||[]).length?`<div class="xl">${x.xs.map((t,q)=>`<span>${esc(t)}<button type="button" aria-label="Remove" onclick="sfXDel(${i},'${x.id}',${q})">×</button></span>`).join('')}</div>`:''}<div class="cu"><input class="in" id="xi${i}_${x.id}" placeholder="e.g. Sony 24-70 lens, extra battery" onkeydown="if(event.key=='Enter'){event.preventDefault();sfXAdd(${i},'${x.id}')}"><button type="button" class="btn" onclick="sfXAdd(${i},'${x.id}')">+ Add</button></div></div>`}).join('');
  const gr=S.inventory.map(g=>{const on=(d.gear||[]).some(x=>x.gid==g.id),fr=gFree(g,d.date,i,SF);return `<button type="button" class="svc${on?' on':''}${fr<=0&&!on?' full':''}" onclick="sfGear(${i},'${g.id}')"><b>${esc(g.name)}</b><small>${d.date?Math.max(0,fr)+' free':g.qty+' in shop'} · ${M(g.rate)}/day</small>${on?'<em>✓</em>':''}${fr<=0&&!on?'<i>Fully booked</i>':''}</button>`}).join('')||'<p class="sm">No gear added yet. Add cameras and lenses in the Gear page.</p>';
  return `<div class="card shd"><div class="shd-h"><b>Day ${i+1}</b><span class="shd-t">${M(sub)}</span><span class="acts"><button type="button" class="btn" onclick="sfCopy(${i})">${ico('copy2',14)}Copy day</button>${SF.days.length>1?`<button type="button" class="btn" onclick="sfRm(${i})">${ico('trash',14)}Remove</button>`:''}</span></div>
-<div class="fg"><label>Date (optional)<input class="in" type="date" value="${d.date}" onchange="sfDset(${i},'date',this.value);sfPaint()"></label><label>Venue (optional)<input class="in" value="${esc(d.venue)}" oninput="sfDset(${i},'venue',this.value)"></label><label>Start time (optional)<input class="in" type="time" value="${d.time}" oninput="sfDset(${i},'time',this.value)" onchange="sfPaint()"></label><label>End time (optional)<input class="in" type="time" value="${d.end}" oninput="sfDset(${i},'end',this.value)" onchange="sfPaint()"></label></div>
-${chips(i,vis())}
-${(d.svc||[]).length?'<h4>Selected services · edit qty or price</h4>'+d.svc.map((x,j)=>row(x,i,'svc',j)).join(''):''}${cust(i)}
-<h4>Team for this day</h4><div class="stw">${tmz}</div>
-${(d.staff||[]).length?'<div style="margin-top:10px">'+d.staff.map((x,j)=>{const m=S.team.find(t=>t.id==x.id)||{name:'?'};return `<div class="sl-s"><span style="flex:1">${esc(m.name)} · day pay (not on bill)</span><input class="in sr" type="number" min="0" style="margin:0;padding:8px" value="${x.pay||0}" oninput="sfPay(${i},${j},this.value)"></div>`}).join('')+'</div>':''}
-<h4>Equipment for this day</h4><div class="sg">${gr}</div>${(d.gear||[]).length?d.gear.map((x,j)=>row(x,i,'gear',j)).join(''):''}
-<label style="margin-top:14px">Day note (optional)<input class="in" value="${esc(d.note)}" oninput="sfDset(${i},'note',this.value)"></label></div>`}
+<div class="fg"><label>${dn?dn+' date':'Date'} (optional)<input class="in" type="date" value="${d.date}" onchange="sfDset(${i},'date',this.value);sfPaint()"></label><label>Venue (optional)<input class="in" value="${esc(d.venue)}" oninput="sfDset(${i},'venue',this.value)"></label><label>Start time (optional)<input class="in" type="time" value="${d.time}" oninput="sfDset(${i},'time',this.value)" onchange="sfPaint()"></label><label>End time (optional)<input class="in" type="time" value="${d.end}" oninput="sfDset(${i},'end',this.value)" onchange="sfPaint()"></label></div>
+<h4>1 · What work does the customer want?</h4>${chips(i,vis())}
+${(d.svc||[]).length?'<h4>Selected · edit qty or price</h4>'+d.svc.map((x,j)=>row(x,i,'svc',j)).join(''):''}
+<h4>2 · Team &amp; the equipment each person takes</h4><p class="sm" style="margin:0 0 10px">Tap a team member to add them, then tap the equipment they will carry.</p><div class="stw">${tmz}</div>${pc}
+<details class="shqa" style="margin-top:14px"${(d.gear||[]).some(g=>!g.auto)?' open':''}><summary>Shared equipment &amp; rent charge (${(d.gear||[]).length} item${(d.gear||[]).length==1?'':'s'})</summary><p class="sm" style="margin:8px 0">For items not carried by one person (LED wall, stand lights) or to charge gear rent to the customer.</p><div class="sg">${gr}</div>${(d.gear||[]).length?d.gear.map((x,j)=>row(x,i,'gear',j)).join(''):''}</details>
+<details class="shqa" style="margin-top:10px"${d.note?' open':''}><summary>+ Custom item or day note (optional)</summary>${cust(i)}<label style="margin-top:10px">Day note<input class="in" value="${esc(d.note)}" oninput="sfDset(${i},'note',this.value)"></label></details></div>`}
 function sfExtras(){return chips(-1,['Extras'].concat(lists('extra')))+((SF.extras||[]).length?'<h4>Selected · edit qty or price</h4>'+SF.extras.map((x,j)=>row(x,-1,'extras',j)).join(''):'')+cust(-1)}
 function pkNames(z){return (z.sf||[]).map(i=>(S.team.find(t=>t.id==i)||{}).name).filter(Boolean)}
 function pkWho(z){const n=pkNames(z);return n.length?' → '+n.join(', '):''}
+function eqTxt(z){const a=(z.eq||[]).map(e=>{const g=S.inventory.find(y=>y.id==e.gid);return g?g.name+(+e.q>1?' × '+e.q:''):''}).filter(Boolean);(z.xs||[]).forEach(t=>a.push(t));if((z.more||'').trim())a.push(z.more.trim());return a.join(', ')}
 function pkInfo(x){const g=x.gid&&S.inventory.find(y=>y.id==x.gid),n=pkNames(x),a=[];if(g)a.push('Equipment: '+esc(g.name)+(+x.gq>1?' × '+x.gq:''));if(n.length)a.push('Staff: '+esc(n.join(', ')));return a.length?'<small class="sm" style="display:block;font-weight:600">'+a.join(' · ')+'</small>':''}
 /* when a package item is added: fill equipment + staff from what was used last time (or a matching gear name) */
-function pkPre(z,d){const k=PKG.find(q=>q[0]==z.sid||q[1].test(z.n));let gid=(S.pkGear||{})[z.sid];if(gid&&!S.inventory.some(g=>g.id==gid))gid='';
+function pkPre(z,d){return;const k=PKG.find(q=>q[0]==z.sid||q[1].test(z.n));let gid=(S.pkGear||{})[z.sid];if(gid&&!S.inventory.some(g=>g.id==gid))gid='';
  if(!gid&&k&&GM[k[0]]){const g=S.inventory.find(y=>GM[k[0]].test(y.name));if(g)gid=g.id}
  if(gid){z.gid=gid;z.gq=Math.max(1,+(S.pkQty||{})[z.sid]||1)}
  const ix=SF.days.indexOf(d),sf=((S.pkStaff||{})[z.sid]||[]).filter(id=>S.team.some(t=>t.id==id)&&!busyAt(id,d.date,ix,SF));if(sf.length)z.sf=sf}
 /* keep Day equipment + team in step with what package items point to (only touches entries added by a package item) */
 function pkSync(d){d.gear=d.gear||[];d.staff=d.staff||[];const ug={},us=new Set();
  (d.svc||[]).forEach(x=>{if(x.gid)ug[x.gid]=(ug[x.gid]||0)+Math.max(1,+x.gq||1);(x.sf||[]).forEach(i=>us.add(i))});
- Object.keys(ug).forEach(gid=>{const e=d.gear.find(z=>z.gid==gid);if(!e){const g=S.inventory.find(y=>y.id==gid);if(g)d.gear.push({gid,n:g.name,q:ug[gid],r:g.rate,bill:false,auto:1})}else if(e.auto)e.q=ug[gid]});
+ d.staff.forEach(s=>(s.eq||[]).forEach(e=>{ug[e.gid]=(ug[e.gid]||0)+Math.max(1,+e.q||1)}));
+ Object.keys(ug).forEach(gid=>{const e=d.gear.find(z=>z.gid==gid);if(!e){const g=S.inventory.find(y=>y.id==gid);if(g)d.gear.push({gid,n:g.name,q:ug[gid],r:g.rate,bill:false,auto:1})}else if(e.auto)e.q=ug[gid];else if((+e.q||0)<ug[gid])e.q=ug[gid]});
  us.forEach(id=>{if(!d.staff.some(z=>z.id==id)){const m=S.team.find(t=>t.id==id);if(m)d.staff.push({id,pay:m.pay||0,auto:1})}});
- d.gear=d.gear.filter(z=>!z.auto||ug[z.gid]);d.staff=d.staff.filter(z=>!z.auto||us.has(z.id))}
+ d.gear=d.gear.filter(z=>!z.auto||ug[z.gid]);d.staff=d.staff.filter(z=>!z.auto||us.has(z.id)||(z.eq||[]).length)}
 window.pkQty=(sid,v,rel)=>{const d=SF.days[0],z=(d.svc||[]).find(x=>x.sid==sid);if(!z)return;z.gq=Math.max(1,Math.round(rel?(+z.gq||1)+v:(+v||1)));S.pkQty=S.pkQty||{};S.pkQty[sid]=z.gq;pkSync(d);sfPaint()};
 window.pkGear=(sid,gid)=>{const d=SF.days[0],z=(d.svc||[]).find(x=>x.sid==sid);if(!z)return;z.gid=gid||'';z.gq=gid?Math.max(1,+(S.pkQty||{})[sid]||1):1;S.pkGear=S.pkGear||{};if(gid)S.pkGear[sid]=gid;else delete S.pkGear[sid];pkSync(d);sfPaint()};
 window.pkStaff=(sid,mid)=>{const d=SF.days[0],z=(d.svc||[]).find(x=>x.sid==sid);if(!z)return;z.sf=z.sf||[];const k=z.sf.indexOf(mid);if(k>=0)z.sf.splice(k,1);else z.sf.push(mid);S.pkStaff=S.pkStaff||{};S.pkStaff[sid]=z.sf.slice();pkSync(d);sfPaint()};
 window.pkQG=()=>{const n=($('#pgn').value||'').trim(),q=+$('#pgq').value||1,r=+$('#pgr').value||0;if(!n)return toast('Type the equipment name');S.inventory.unshift({id:uid(),name:n,category:'Others',qty:q,available:q,rate:r,bc:''});window.PKO=1;save();sfPaint();toast(n+' added to Gear')};
 window.pkQT=()=>{const n=($('#ptn').value||'').trim();if(!n)return toast('Type the name');S.team.push({id:uid(),name:n,role:$('#ptr').value,phone:'',pay:+$('#ptp').value||0});window.PKO=1;save();sfPaint();toast(n+' added to team')};
-function sfTopPaint(){const e=$('#sfTop');if(!e||!SF)return;const d0=SF.days[0],w=SF.ev=='Wedding'?'Wedding':'Event',
+function sfTopPaint(){const e=$('#sfTop');if(!e||!SF)return;e.innerHTML='';return;const d0=SF.days[0],w=SF.ev=='Wedding'?'Wedding':'Event',
  pk=PKG.map(pkItem).filter(Boolean),svc=x=>(d0.svc||[]).find(z=>z.sid==x.id),
  panel=x=>{const z=svc(x),n=pk.indexOf(x)+1,g=z.gid&&S.inventory.find(y=>y.id==z.gid),w1=[];
   if(g){const nd=(d0.svc||[]).reduce((a,y)=>a+(y.gid==g.id?Math.max(1,+y.gq||1):0),0),fr=gFree(g,d0.date,0,SF);if(nd>fr)w1.push('⚠ Need '+nd+' '+esc(g.name)+' but only '+Math.max(0,fr)+' free on this date')}
@@ -3355,10 +3374,14 @@ window.sfSv=(i,id)=>{const c=S.shCat.find(x=>x.id==id),a=arr(i,i<0?'extras':'svc
 window.sfCust=i=>{const z=i<0?'x':i,n=($('#cn'+z).value||'').trim(),p=+$('#cp'+z).value;if(!n)return toast('Type the item name');if(!(p>=0)||$('#cp'+z).value==='')return toast('Enter the price');arr(i,i<0?'extras':'svc').push({sid:null,n,r:p,q:1,u:'piece'});sfPaint()};
 window.sfQty=(i,k,j,d)=>{const x=arr(i,k)[j];if(k=='gear')delete x.auto;x.q=Math.max(0,r2((+x.q||0)+d));sfPaint()};
 window.sfSet=(i,k,j,f,v)=>{const x=arr(i,k)[j];if(k=='gear'&&f=='q')delete x.auto;x[f]=f=='bill'?!!v:(+v||0);sfSum()};
-window.sfDel=(i,k,j)=>{arr(i,k).splice(j,1);if(i>=0&&k=='svc')pkSync(SF.days[i]);sfPaint()};
-window.sfStaff=(i,id)=>{const d=SF.days[i],k=d.staff.findIndex(x=>x.id==id),m=S.team.find(t=>t.id==id);if(k>=0){d.staff.splice(k,1);(d.svc||[]).forEach(x=>{x.sf=(x.sf||[]).filter(y=>y!=id)})}else d.staff.push({id,pay:m.pay||0});sfPaint()};
+window.sfDel=(i,k,j)=>{const x=arr(i,k).splice(j,1)[0];if(i>=0&&k=='gear'&&x)(SF.days[i].staff||[]).forEach(s=>{s.eq=(s.eq||[]).filter(e=>e.gid!=x.gid)});if(i>=0&&(k=='svc'||k=='gear'))pkSync(SF.days[i]);sfPaint()};
+window.sfStaff=(i,id)=>{const d=SF.days[i],k=d.staff.findIndex(x=>x.id==id),m=S.team.find(t=>t.id==id);if(k>=0){d.staff.splice(k,1);(d.svc||[]).forEach(x=>{x.sf=(x.sf||[]).filter(y=>y!=id)})}else{const le=((S.lastEq||{})[id]||[]).filter(e=>S.inventory.some(g=>g.id==e.gid)).map(e=>({gid:e.gid,q:+e.q||1}));d.staff.push({id,pay:m.pay||0,eq:le})}pkSync(d);sfPaint()};
+window.sfEq=(i,sid,gid)=>{const d=SF.days[i],s=d.staff.find(x=>x.id==sid);if(!s)return;delete s.auto;s.eq=s.eq||[];const k=s.eq.findIndex(e=>e.gid==gid);if(k>=0)s.eq.splice(k,1);else s.eq.push({gid,q:1});pkSync(d);sfPaint()};
+window.sfEqQ=(i,sid,gid,dl)=>{const d=SF.days[i],s=d.staff.find(x=>x.id==sid),e=s&&(s.eq||[]).find(z=>z.gid==gid);if(!e)return;e.q=Math.max(1,(+e.q||1)+dl);pkSync(d);sfPaint()};
+window.sfXAdd=(i,sid)=>{const e=document.getElementById('xi'+i+'_'+sid),t=e?e.value.trim():'';if(!t)return toast('Type the item name');const s=SF.days[i].staff.find(x=>x.id==sid);if(!s)return;s.xs=s.xs||[];s.xs.push(t);sfPaint();setTimeout(()=>{const n=document.getElementById('xi'+i+'_'+sid);if(n)n.focus()},0)};
+window.sfXDel=(i,sid,q)=>{const s=SF.days[i].staff.find(x=>x.id==sid);if(s){(s.xs||[]).splice(q,1);sfPaint()}};
 window.sfPay=(i,j,v)=>{SF.days[i].staff[j].pay=+v||0;sfSum()};
-window.sfGear=(i,id)=>{const d=SF.days[i],k=d.gear.findIndex(x=>x.gid==id),g=S.inventory.find(x=>x.id==id);if(k>=0){d.gear.splice(k,1);(d.svc||[]).forEach(x=>{if(x.gid==id)x.gid=''})}else d.gear.push({gid:id,n:g.name,q:1,r:g.rate,bill:false});sfPaint()};
+window.sfGear=(i,id)=>{const d=SF.days[i],k=d.gear.findIndex(x=>x.gid==id),g=S.inventory.find(x=>x.id==id);if(k>=0){d.gear.splice(k,1);(d.svc||[]).forEach(x=>{if(x.gid==id)x.gid=''});(d.staff||[]).forEach(s=>{s.eq=(s.eq||[]).filter(e=>e.gid!=id)})}else d.gear.push({gid:id,n:g.name,q:1,r:g.rate,bill:false});pkSync(d);sfPaint()};
 window.sfQS=()=>{const n=($('#qsn').value||'').trim();if(!n)return toast('Type the name');S.team.push({id:uid(),name:n,role:$('#qsr').value,phone:'',pay:+$('#qsp').value||0});$('#qsn').value='';$('#qsp').value='';save();sfPaint();toast(n+' added to team')};
 const billSig=x=>{const c=calc(x);return JSON.stringify([x.name,c.total,c.disc,c.gst,c.days.map(d=>d.ls.map(l=>[l.n,l.q,l.r])),c.ex.map(l=>[l.n,l.q,l.r]),(x.days||[]).map(d=>d.date)])};
 function shCancelAsk(s){const pd=paid(s),v=inv(s);let m='Cancel shoot '+s.id+' for '+s.name+'?\n\n• It leaves the calendar, so staff and gear become free.';if(v)m+='\n• Bill '+v.id+' ('+M(v.amount)+') will be voided. You can recover it from Bill history.';if(pd>0)m+='\n• '+M(pd)+' was already received. You will be asked what to do with it next.';return confirm(m)}
@@ -3374,7 +3397,7 @@ function sfSave(mk){sfRead();const v=SF;if(!v.name.trim())return toast('Enter th
  if(prob.length&&!confirm('Please check:\n\n• '+prob.join('\n• ')+'\n\nSave anyway?'))return;
  if(!v.bdate)v.bdate=T;const o=clone(v);delete o.edit;delete o.adv;delete o.mode;o.name=o.name.trim();o.phone=ph(o.phone);let s,sg0=null,ps=null;
  if(v.edit){s=S.shoots.find(x=>x.id==v.id);sg0=billSig(s);ps=s.status;const op=clone(s.pay||[]);o.pay=(o.pay||[]).filter(q=>+q.a>0);if(fPaid(Object.assign({},v,{pay:o.pay}))>calc(o).total+.01)return toast('Total received is more than the bill total');Object.assign(s,o);op.forEach(q=>{const n=s.pay.find(x=>x.id==q.id);if(!n)logP(s,'Removed',q);else if(+n.a!=+q.a||n.m!=q.m||n.d!=q.d)logP(s,'Edited',q)});invAdj(s,r2(payS(s)-op.reduce((a,x)=>a+(+x.a||0),0)))}else{o.id=nextId();o.created=T;o.pay=[];o.billLog=[];o.inv=null;if(v.adv>0)o.pay.push({id:uid(),d:T,a:Math.min(v.adv,calc(o).total||v.adv),m:v.mode,n:'Advance'});S.shoots.unshift(o);s=o}
- addCust(s.name,0,s.phone);const id=s.id,old=inv(s);let upd=false;
+ S.lastEq=S.lastEq||{};v.days.forEach(d=>(d.staff||[]).forEach(z=>{if((z.eq||[]).length)S.lastEq[z.id]=clone(z.eq)}));addCust(s.name,0,s.phone);const id=s.id,old=inv(s);let upd=false;
  let cx=false;if(v.edit&&ps!='Cancelled'&&s.status=='Cancelled'){if(shCancelAsk(s))cx=true;else s.status=ps}
  if(v.edit&&ps=='Cancelled'&&s.status!='Cancelled')delete s.cancelNote;
  if(cx)shCancelApply(s);
@@ -3425,7 +3448,7 @@ window.shOpen=function(id){const s=S.shoots.find(x=>x.id==id);if(!s)return;L();c
 <h3>Shoot days</h3>${s.days.map((d,i)=>`<div class="dd"><b><span>Day ${i+1} · ${fs(d.date)}${d.time?' · '+tm(d.time)+(d.end?' – '+tm(d.end):''):''}</span><span>${M(c.days[i].sub)}</span></b>${d.venue?`<p>${ico('pin',12)} ${esc(d.venue)}</p>`:''}
 ${(d.svc||[]).map(x=>`<div class="pl"><span>${esc(x.n)}${x.q!=1?' × '+x.q:''}${pkInfo(x)}</span><span>${M(r2(x.q*x.r))}</span></div>`).join('')}
 ${(d.gear||[]).map(x=>`<div class="pl"><span>Gear · ${esc(x.n)}${x.q>1?' × '+x.q:''}</span><span>${x.bill?M(r2(x.q*x.r)):'Included'}</span></div>`).join('')}
-${(d.staff||[]).length?`<p>Team: ${esc(d.staff.map(nm).join(', '))}</p>`:''}${d.note?`<p>Note: ${esc(d.note)}</p>`:''}</div>`).join('')}
+${(d.staff||[]).length?`<p>Team: ${d.staff.map(x=>'<b>'+esc(nm(x))+'</b>'+(eqTxt(x)?' ('+esc(eqTxt(x))+')':'')).join(' · ')}</p>`:''}${d.note?`<p>Note: ${esc(d.note)}</p>`:''}</div>`).join('')}
 ${(s.extras||[]).length?`<h3>Extras</h3><div class="dd">${s.extras.map(x=>`<div class="pl"><span>${esc(x.n)}${x.q!=1?' × '+x.q:''}</span><span>${M(r2(x.q*x.r))}</span></div>`).join('')}</div>`:''}
 <div class="dd"><div class="pl"><span>Subtotal</span><span>${M(c.sub)}</span></div>${c.disc?`<div class="pl"><span>Discount</span><span>− ${M(c.disc)}</span></div>`:''}${c.gst?`<div class="pl"><span>GST ${c.gp}%</span><span>${M(c.gst)}</span></div>`:''}<div class="pl"><b>Total</b><b>${M(c.total)}</b></div><div class="pl" style="color:var(--mu)"><span>Team day pay · estimated profit (internal)</span><span>${M(c.cost)} · ${M(r2(c.tx-c.cost))}</span></div></div>
 ${s.notes?`<p class="sm">Notes: ${esc(s.notes)}</p>`:''}${s.cancelNote?`<p class="sm"><b>Cancelled:</b> ${esc(s.cancelNote)}</p>`:''}
