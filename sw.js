@@ -1,7 +1,7 @@
 /* Eden Store PWA service worker — works whatever the page file is named (index.html etc.) */
-const VER = 'eden-store-v11';
+const VER = 'eden-store-v12';
 const HOME = './';
-const SHELL = [HOME, './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+const SHELL = [HOME, './manifest.webmanifest', './push.js', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   // cache each file on its own, so one missing icon can't break the install
@@ -35,4 +35,19 @@ self.addEventListener('fetch', e => {
     if (res && (res.ok || res.type === 'opaque')) { const cp = res.clone(); caches.open(VER).then(c => c.put(r, cp)); }
     return res;
   }).catch(() => hit)));
+});
+/* ---- Shoot reminder push ---- */
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data.json(); } catch (_) {}
+  e.waitUntil(self.registration.showNotification(d.title || 'Shoot reminder', {
+    body: d.body || '', icon: './icons/icon-192.png', tag: d.tag,
+    vibrate: [200, 100, 200], requireInteraction: true
+  }));
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true })
+    .then(list => list[0] ? list[0].focus() : clients.openWindow('./')));
 });
