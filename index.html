@@ -1499,7 +1499,7 @@ textarea.in{resize:vertical;font:inherit;min-height:72px}
 </head>
 <body class="lock">
 <div id="lg"><form class="card" id="lf" style="width:min(400px,100%)"><img id="lgLogo" alt="Eden Photo Garden" style="display:block;margin:0 auto 14px;width:100%;max-width:220px;height:auto"><h1 style="font-size:26px;text-align:center">Branch login</h1><p class="sub" style="text-align:center">Enter your branch ID and password</p><label>Branch ID<input class="in" id="lb" required autocapitalize="off" autocomplete="username"></label><label>Password<input class="in" id="lp" type="password" required autocomplete="current-password"></label><p id="le" class="bad" style="min-height:22px;margin:12px 0 6px"></p><button class="btn pri" style="width:100%;justify-content:center">Login</button></form></div>
-<div id="who"><span id="whoN"></span><button id="whoStaff" onclick="staffAccess()">Staff access</button><button onclick="logout()">Logout</button></div>
+<div id="who"><span id="whoN"></span><button id="whoStaff" onclick="staffAccess()">Staff access</button><button id="remBtn" onclick="enableReminders()">🔔 Reminder ON</button><button onclick="logout()">Logout</button></div>
 <nav class="nav" id="nav" aria-label="Main menu"></nav>
 <main id="main"></main>
 <div class="md" id="md"><div class="card box" id="mb"></div></div>
@@ -3755,5 +3755,7 @@ new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(sc
 scan(document.body);
 })();
 </script>
+<style>body.staff #remBtn{display:none}</style>
+<script src="push.js"></script>
 </body>
 </html>
