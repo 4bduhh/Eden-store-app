@@ -3784,6 +3784,17 @@ scan(document.body);
 })();
 </script>
 <style>body.staff #remBtn{display:none}</style>
+<style>
+/* phone: Shoot Booking screen width-kulla irukka */
+.two{grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+.two>*{min-width:0}
+.acts{flex-wrap:wrap}
+@media(max-width:600px){
+ span.acts:has([onclick="shTeam()"]){display:grid;grid-template-columns:1fr 1fr;width:100%}
+ span.acts:has([onclick="shTeam()"])>.btn{justify-content:center;min-width:0}
+ #shcal,#shday{min-width:0}
+}
+</style>
 <script src="push.js"></script>
 </body>
 </html>
