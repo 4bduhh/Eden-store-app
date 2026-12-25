@@ -48,6 +48,7 @@ window.EdenSync={ready:ready,run:run,meta:meta};
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<script>window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__edenBip=e});</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f7941d">
 <meta name="mobile-web-app-capable" content="yes">
@@ -3684,13 +3685,40 @@ setInterval(chk,30000);document.addEventListener('visibilitychange',()=>{if(!doc
   if('serviceWorker' in navigator && location.protocol!=='file:'){
     window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
   }
-  var dp=null,b=document.createElement('button');
-  b.id='edenInstallBtn';b.type='button';b.textContent='\u2B07 Install App';
-  b.style.cssText='display:none;position:fixed;right:16px;bottom:16px;z-index:99999;padding:11px 18px;border:0;border-radius:999px;background:#f7941d;color:#fff;font:700 14px "Plus Jakarta Sans",Arial,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.28);cursor:pointer';
-  document.body.appendChild(b);
-  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;b.style.display='block';});
-  b.addEventListener('click',function(){if(!dp)return;dp.prompt();dp.userChoice.finally(function(){dp=null;b.style.display='none';});});
-  window.addEventListener('appinstalled',function(){b.style.display='none';dp=null;});
+  /* Install button: login card la + login aana apram floating */
+  var ua=navigator.userAgent;
+  var ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  var android=/android/i.test(ua);
+  if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;   // already app-a open aagirukku
+
+  var css=document.createElement('style');
+  css.textContent='#edenInstallBtn{position:fixed;right:16px;bottom:16px;z-index:999;padding:11px 18px;border:0;border-radius:999px;background:#f7941d;color:#fff;font:700 14px "Plus Jakarta Sans",Arial,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.28);cursor:pointer}body.lock #edenInstallBtn{display:none}'
+   +'#edenInstallLg{width:100%;margin-top:12px;padding:13px;border:2px solid #f7941d;border-radius:16px;background:transparent;color:#2b2822;font:700 15px "Plus Jakarta Sans",Arial,sans-serif;cursor:pointer}'
+   +'#edenHelp{position:fixed;inset:0;margin:auto;height:fit-content;border:0;border-radius:22px;padding:22px;width:min(360px,calc(100% - 32px));background:#fff;color:#222;font:500 15px/1.6 "Plus Jakarta Sans",Arial,sans-serif}#edenHelp::backdrop{background:rgba(0,0,0,.45)}#edenHelp h2{margin:0 0 10px;font-size:19px}#edenHelp li{margin-bottom:6px}#edenHelp button{width:100%;padding:12px;border:0;border-radius:14px;background:#f7941d;color:#fff;font:700 15px inherit;cursor:pointer}';
+  document.head.appendChild(css);
+
+  var help=document.createElement('dialog');help.id='edenHelp';document.body.appendChild(help);
+  function showHelp(){
+    var steps=ios?['Keezha (illa mela) irukka <b>Share</b> button ⬆️ thodunga','<b>Add to Home Screen</b> select pannunga','Mela <b>Add</b> thodunga']
+      :android?['Chrome la mela <b>⋮</b> menu thodunga','<b>Install app</b> illa <b>Add to Home screen</b> select pannunga','<b>Install</b> thodunga']
+      :['Chrome / Edge address bar la irukka <b>Install</b> icon click pannunga'];
+    help.innerHTML='<h2>App install panna</h2><ol>'+steps.map(function(t){return '<li>'+t+'</li>'}).join('')+'</ol>';
+    help.insertAdjacentHTML('beforeend','<p>WhatsApp / Instagram kulla open panni irundha, ' + (ios?'Safari':'Chrome') + ' la open pannunga.</p><form method="dialog"><button>Seri</button></form>');
+    if(location.protocol==='file:')help.innerHTML='<h2>Inga install panna mudiyaadhu</h2><p>Indha page computer file-a open aagirukku. Website-la (https link) upload panni, andha link-a open pannunga.</p><form method="dialog"><button>Seri</button></form>';
+    help.showModal();
+  }
+  function install(){
+    var p=window.__edenBip;
+    if(!p)return showHelp();
+    window.__edenBip=null;p.prompt();
+  }
+  function make(id,parent){
+    if(!parent)return;
+    var b=document.createElement('button');b.id=id;b.type='button';b.textContent='\u2B07 Install App';b.onclick=install;parent.appendChild(b);
+  }
+  make('edenInstallBtn',document.body);
+  make('edenInstallLg',document.getElementById('lf'));
+  window.addEventListener('appinstalled',function(){['edenInstallBtn','edenInstallLg'].forEach(function(i){var x=document.getElementById(i);if(x)x.remove()})});
 })();
 </script>
 <script>
