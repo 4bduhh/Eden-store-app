@@ -1173,7 +1173,7 @@ textarea.in{resize:vertical;font:inherit;min-height:72px}
 .gk-in small{font-size:9.5px;font-weight:600;color:#8a8378;line-height:1.1}
 .gk-who{min-width:0;flex:1;display:grid;gap:1px}
 .gk-chip{flex:none;align-self:flex-start;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--cs);color:var(--c)}
-.gk-who h3{margin:0;font-size:15px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gk-who h3{margin:0;font-size:15px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
 .gk-who a{font-size:12px;color:#5d564c;text-decoration:none;display:flex;gap:4px;align-items:center}
 .gk-who small{font-size:11px;color:#8a8378}
 .gk-tl{margin:10px 0 0}
@@ -1183,6 +1183,9 @@ textarea.in{resize:vertical;font:inherit;min-height:72px}
 .gk-se{display:flex;justify-content:space-between;gap:8px;margin-top:7px;font-size:11.5px;font-weight:700;color:#3f3931}
 .gk-se span{display:grid;gap:0}.gk-se span:last-child{text-align:right}
 .gk-se small{font-size:10px;font-weight:600;color:#9a9286}
+.gk-hd{position:relative;padding-top:22px}.gk-hd .gk-chip{position:absolute;top:0;right:0}
+.gk-who h3{font-size:19px;font-weight:900;color:#111}.gk-who small{font-size:13px;color:#3f3931}.gk-who .gk-days{font-size:16px;font-weight:900;color:#111}.gk-ev{font-size:14px;font-weight:900;color:#111}
+.gk-se{font-size:14px;font-weight:900;color:#111}.gk-se small{font-size:12px;font-weight:800;color:#5d564c}
 .gk-gear{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:5px}
 .gk-gear li{display:flex;gap:5px;align-items:center;font-size:12px;font-weight:700;background:#f6f3ee;border-radius:8px;padding:4px 8px}
 .gk-gear li small{font-weight:600;color:#8a8378}
@@ -1503,6 +1506,10 @@ textarea.in{resize:vertical;font:inherit;min-height:72px}
 <div id="who"><span id="whoN"></span><button id="whoStaff" onclick="staffAccess()">Staff access</button><button id="remBtn" onclick="enableReminders()">🔔 Reminder ON</button><button onclick="logout()">Logout</button></div>
 <nav class="nav" id="nav" aria-label="Main menu"></nav>
 <main id="main"></main>
+<style id="af-full">
+#md:has(#af){padding:0!important}
+#md:has(#af) #mb{width:100vw!important;max-width:none!important;height:100vh;height:100dvh;max-height:none!important;margin:0!important;border-radius:0!important;overflow-y:auto;padding-left:max(20px,calc((100% - 1100px)/2))!important;padding-right:max(20px,calc((100% - 1100px)/2))!important}
+</style>
 <div class="md" id="md"><div class="card box" id="mb"></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="bkrough"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.5 1.35" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter></svg><div class="bko" id="bk"><button class="bko-x" onclick="bkClose()" aria-label="Close">✕</button><div class="bko-st" id="bkst" onclick="if(event.target==this)bkClose()"></div><div class="bko-nav"><button class="bko-b" id="bkp" onclick="bkGo(-1)" aria-label="Previous">‹</button><div class="bko-d" id="bkd"></div><button class="bko-b" id="bkn" onclick="bkGo(1)" aria-label="Next">›</button></div></div>
 <div class="toast" id="toast" role="status"></div>
@@ -2039,9 +2046,9 @@ log=o.log.slice().reverse().map(x=>`<p><i></i><span>${esc(x.x)}</span><small>${f
 gear=o.items.map(x=>{const lf=x.qty-x.back;return `<li class="${lf==0?'bk':''}"><span>${esc(x.gname)}${(x.sns&&x.sns.length)?` <small>· S/N ${esc((lf==0?x.sns:(x.sns||[]).filter(z=>!(x.bsns||[]).includes(z))).join(', '))}</small>`:''}</span><b>×${x.qty}</b>${lf==0?'<em>back</em>':x.back>0?'<em>'+x.back+' back</em>':''}</li>`}).join('');
 return `<div class="gk ${st[0]} ${still?'st':''}" style="--i:${i};--p:${tp}%;--pay:${pp}%" ${out&&!bk?`data-out="${o.out}" data-due="${o.due}"`:''}>
 <div class="gk-hd"><div class="gk-ring" role="img" aria-label="${out?(l<0?'Overdue by ':'Time left ')+tx.join(' '):'Gear returned'}"><div class="gk-in">${out?`<b class="gk-t">${tx[0]}</b><small class="gk-l">${bk?'to pickup':l<0?'overdue':'left'}</small>`:`${ico('check',22)}<small>back</small>`}</div></div>
-<div class="gk-who"><h3>${esc(o.who)}</h3>${o.phone?`<a href="tel:${o.phone}">${ico('phone',12)} ${esc(o.phone)}</a>`:''}<small>${dayTxt(rTotDays(o))} · ${q} item${q==1?'':'s'}${o.ev?' · Event '+fd(o.ev):''}</small></div><span class="gk-chip">${st[1]}</span></div>
+<div class="gk-who"><h3>${esc(o.who)}</h3>${o.phone?`<a href="tel:${o.phone}">${ico('phone',12)} ${esc(o.phone)}</a>`:''}<small><b class="gk-days">${dayTxt(rTotDays(o))}</b> · ${q} item${q==1?'':'s'}</small>${o.ev?`<b class="gk-ev">Event: ${fd(o.ev)}</b>`:''}</div><span class="gk-chip">${st[1]}</span></div>
 <div class="gk-tl"><div class="gk-bar"><i></i><b></b></div><div class="gk-se"><span><small>${bk?'Pickup':'Given'}</small>${fT(o.out)}</span><span><small>${out?'Return by':'Returned'}</small>${fT(out?o.due:(o.retAt||o.due))}</span></div></div>
-<ul class="gk-gear">${gear}</ul>${(o.extn||o.extra)?`<p class="gk-note">Includes ${o.extn?'extended +'+dayTxt(o.xd||0)+' ('+M(o.extn)+')':''}${o.extn&&o.extra?' · ':''}${o.extra?(o.extra>0?'extra charge '+M(o.extra):'discount '+M(Math.abs(o.extra))):''}</p>`:''}
+<ul class="gk-gear">${gear}</ul>${o.note?`<p class="gk-note">📝 ${esc(o.note)}</p>`:''}${(o.extn||o.extra)?`<p class="gk-note">Includes ${o.extn?'extended +'+dayTxt(o.xd||0)+' ('+M(o.extn)+')':''}${o.extn&&o.extra?' · ':''}${o.extra?(o.extra>0?'extra charge '+M(o.extra):'discount '+M(Math.abs(o.extra))):''}</p>`:''}
 <div class="gk-mon"><div><small>Total</small><b>${M(tot)}</b></div><div><small>Paid</small><b>${M(pd)}</b></div><div class="${bal>0?'due':'ok'}"><small>${bal>0?'To collect':'Balance'}</small><b>${bal>0?M(bal):'Nil ✓'}</b></div></div>${rAgo(o)}
 <div class="gk-acts">${bk?`<button class="gk-b pri" onclick="startRent('${o.id}')">Give now</button>`:out?`<button class="gk-b pri" onclick="retRent('${o.id}')">Take</button>`:''}${bal>0?`<button class="gk-b ${out?'':'pri'}" onclick="recvPay('${o.id}')">Pay</button>`:''}${out?`<button class="gk-b" onclick="extRent('${o.id}')" title="Extend days">${ico('plus',14)}Days</button>`:''}</div>
 <div class="gk-ic"><button class="wa" onclick="rWA('${o.id}')" title="WhatsApp reminder" aria-label="WhatsApp reminder">${ico('chat',16)}</button>${o.phone?`<a href="tel:${o.phone}" title="Call" aria-label="Call">${ico('phone',16)}</a>`:''}<button onclick="gkLog('${o.id}',this)" title="History" aria-label="History">${ico('clock',16)}</button><button class="del" onclick="delRent('${o.id}')" title="Delete" aria-label="Delete">${ico('trash',16)}</button></div>
@@ -2164,6 +2171,7 @@ rModal('Give gear on rent',`<div class="fg"><label class="ac">Customer name<inpu
 <div class="dsec"><small class="dl">How many days?</small><div class="dchips">${dChips('nrDays',1)}<span class="dcu"><input type="number" min="1" max="365" name="days" value="1" aria-label="Custom days" oninput="nrDays(this.value,1)"> days</span></div><div class="dnote" id="dnote"></div></div>
 <div class="nrh"><span>Gear</span><span>Qty</span><span>₹ per day</span><span></span></div><div id="nrrows"></div>
 <button type="button" class="btn" onclick="nrAdd()" style="margin-bottom:16px">${ico('plus',16)}Add another gear</button>
+<div class="fg"><label>Overall discount (total bill)<input class="in" name="disc" type="number" min="0" step="any" placeholder="0" oninput="nrCalc()"></label><label>Discount type<select class="in" name="dtype" onchange="nrCalc()"><option value="amt">₹ Amount</option><option value="pct">% Percent</option></select></label></div>
 <div class="rsum" id="nrsum"></div>
 <label style="margin-top:16px">Received now (₹)<input class="in" name="paid" type="number" min="0" value="0" oninput="nrCalc()"></label>`,'Give on rent',nrSave,true);nrKeys($('#rf'));if(pp){const e=$('#rf').elements;e.ev.value=pre.a;e.pick.value=pre.a+'T'+pp.tm;nrDays(pp.d)}else nrDraw()}
 function nrDays(v,fi){const d=Math.max(1,Math.min(365,Math.floor(+v)||1));NR.days=d;dSync(d);if(!fi)$('#rf').elements.days.value=d;nrDraw()}
@@ -2203,20 +2211,22 @@ function nrSet(i,k,v){const r=NR.rows[i];if(k=='gid'){const g=S.inventory.find(x
 function nrDraw(){nrFix();const used=NR.rows.map(r=>r.gid);
 $('#nrrows').innerHTML=NR.rows.map((r,i)=>{const g=S.inventory.find(x=>x.id==r.gid),fr=nrFree(g),ser=fr.length>0,opts=S.inventory.filter(x=>(x.id==r.gid||(nrAvail(x)>0&&!used.includes(x.id))));
 return `<div class="nrrw"><div class="nrr"><select class="in" aria-label="Gear" onchange="nrSet(${i},'gid',this.value)">${opts.map(x=>`<option value="${x.id}" ${x.id==r.gid?'selected':''}>${esc(x.name)} · ${M(x.rate)}/day · ${nrAvail(x)} available</option>`).join('')}</select><input class="in" type="number" min="1" max="${nrAvail(g)}" value="${r.qty}" ${ser?'readonly':''} aria-label="Quantity" oninput="nrSet(${i},'qty',this.value)"><input class="in" type="number" min="0" value="${r.price}" aria-label="Price per day" oninput="nrSet(${i},'price',this.value)">${NR.rows.length>1?`<button type="button" class="btn" style="padding:10px" onclick="nrDel(${i})" aria-label="Remove gear">${ico('trash',16)}</button>`:'<span></span>'}</div>${ser?`<div class="nrsn"><small style="width:100%;font-weight:800;margin-bottom:4px">Tick the serial no of the camera you are giving</small>${fr.map((sn,k)=>`<label class="snc"><input type="checkbox" ${(r.sns||[]).includes(sn)?'checked':''} onchange="nrSn(${i},${k},this.checked)">${esc(sn)}</label>`).join('')}</div>`:''}<div class="nrl" id="nrl${i}"></div></div>`}).join('');nrCalc()}
+const nrDisc=(f,sub)=>{if(!f||!f.elements.disc)return 0;const v=Math.max(0,+f.elements.disc.value||0);return f.elements.dtype.value=='pct'?Math.round(sub*v/100):v};
 const nrPick=()=>{const f=$('#rf'),v=f&&f.elements.pick&&f.elements.pick.value,t=v?new Date(v).getTime():NaN;return isNaN(t)?Date.now():t};
 function nrCalc(){let day=0,dl=0;const D=NR.days||1;
 NR.rows.forEach((r,i)=>{const g=S.inventory.find(x=>x.id==r.gid),q=Math.floor(+r.qty)||0,p=+r.price||0,d=(p-g.rate)*q*D;day+=q*p;dl+=d;const e=$('#nrl'+i);
 if(e)e.innerHTML=`<span>${q>nrAvail(g)?`<b class="bad">Only ${nrAvail(g)} free</b>`:'Standard '+M(g.rate)+' / day'}${d<0?` <em class="tg dis">−${M(-d)} discount</em>`:d>0?` <em class="tg xtra">+${M(d)} extra</em>`:''}</span><b>${M(q*p*D)}</b>`});
-const tot=day*D,f=$('#rf'),paid=f?+f.elements.paid.value||0:0;
+const f=$('#rf'),sub=day*D,disc=Math.min(sub,nrDisc(f,sub)),tot=sub-disc,paid=f?+f.elements.paid.value||0:0;dl-=disc;
 const dn=$('#dnote');if(dn)dn.innerHTML=`${ico('clock',14)} Return by <b>${fT(nrPick()+D*864e5)}</b> · ${dayTxt(D)}`;
-$('#nrsum').innerHTML=`<div><small>Total${D>1?' · '+D+' days':''}</small><b>${M(tot)}</b></div><div><small>${dl<0?'Discount given':dl>0?'Extra charged':'Adjustment'}</small><b class="${dl<0?'ok':dl>0?'wait':''}">${dl<0?'−'+M(-dl):dl>0?'+'+M(dl):'—'}</b></div><div><small>Balance</small><b class="${tot-paid>0?'wait':'ok'}">${M(Math.max(0,tot-paid))}</b></div>`}
+$('#nrsum').innerHTML=`<div><small>Total${D>1?' · '+D+' days':''}</small><b>${disc?`<s style="opacity:.45;font-size:.75em;margin-right:6px">${M(sub)}</s>`:''}${M(tot)}</b></div><div><small>${dl<0?'Discount given':dl>0?'Extra charged':'Adjustment'}</small><b class="${dl<0?'ok':dl>0?'wait':''}">${dl<0?'−'+M(-dl):dl>0?'+'+M(dl):'—'}</b></div><div><small>Balance</small><b class="${tot-paid>0?'wait':'ok'}">${M(Math.max(0,tot-paid))}</b></div>`}
 function nrSave(fm){const who=fm.elements.who.value.trim(),pn=ph(fm.elements.phone.value),paid=+fm.elements.paid.value||0,D=Math.max(1,Math.floor(+NR.days)||1);
 if(!who)return 'Enter the customer name';if(pn.length!=10)return 'Enter a valid 10 digit WhatsApp number';
 let day=0;for(const r of NR.rows){const g=S.inventory.find(x=>x.id==r.gid),q=Math.floor(+r.qty);if(nrFree(g).length&&!(r.sns&&r.sns.length))return 'Tick the serial no for '+g.name;if(!(q>=1))return 'Enter quantity for '+g.name;if(q>nrAvail(g))return 'Only '+nrAvail(g)+' '+g.name+' free';if(r.price===''||!(+r.price>=0))return 'Enter price for '+g.name;day+=q*(+r.price)}
-const tot=day*D;if(paid>tot)return 'Received cannot be more than the total ('+M(tot)+')';
+const sub=day*D,disc=nrDisc(fm,sub);if(disc>sub)return 'Discount cannot be more than the total ('+M(sub)+')';
+const tot=sub-disc;if(paid>tot)return 'Received cannot be more than the total ('+M(tot)+')';
 const now=nrPick(),bid=nextId(),iv=(()=>{let n=Date.now()%1e5,k;do{k='INV-R'+String(n++).padStart(5,'0')}while(S.invoices.some(v=>v.id==k));return k})(),evd=fm.elements.ev?fm.elements.ev.value:'';
 const items=NR.rows.map(r=>{const g=S.inventory.find(x=>x.id==r.gid),q=Math.floor(+r.qty);if(now<=Date.now())g.available-=q;const sns=(r.sns&&r.sns.length==q)?r.sns.slice():[];return Object.assign({gid:g.id,gname:g.name,qty:q,price:+r.price,std:g.rate,back:0,backAt:null},sns.length?{sns,bsns:[]}:{})});
-const o={id:uid(),who,phone:pn,ev:evd,out:now,days:D,due:now+D*864e5,extra:0,items,pays:paid?[{t:now,a:paid}]:[],bid,inv:iv,nt:{},log:[{t:now,x:'Gave '+items.map(x=>x.gname+' × '+x.qty+(x.sns?' ['+x.sns.join(', ')+']':'')).join(', ')+' for '+dayTxt(D)}].concat(paid?[{t:now,x:'Received '+M(paid)}]:[])};
+const o={id:uid(),who,phone:pn,ev:evd,out:now,days:D,due:now+D*864e5,extra:disc?-disc:0,items,pays:paid?[{t:now,a:paid}]:[],bid,inv:iv,nt:{},log:[{t:now,x:'Gave '+items.map(x=>x.gname+' × '+x.qty+(x.sns?' ['+x.sns.join(', ')+']':'')).join(', ')+' for '+dayTxt(D)}].concat(disc?[{t:now,x:'Discount '+M(disc)}]:[],paid?[{t:now,x:'Received '+M(paid)}]:[])};
 S.rentals.unshift(o);
 S.bookings.unshift({id:bid,inv:iv,name:who,phone:pn,service:(items.length==1?items[0].gname+' rental':'Gear rental · '+items.length+' items')+' ('+dayTxt(D)+')',date:rcKey(now),time:new Date(now).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}),amount:tot,paid,status:'Out on rent'});
 S.invoices.unshift(mk(iv,who,T,tot,paid,items.length==1?items[0].gname+' rental':'Gear rental ('+items.length+' items)'));
@@ -2231,9 +2241,9 @@ addEventListener('keydown',e=>{if(e.key=='Escape')closeBillFrame()});
 function rentalBill(id,wm,w,rt){rLoad();const o=S.rentals.find(x=>x.id==id);if(!o)return;wm=wm==58?58:80;if(!w){w=billWin();if(!w)return toast('Please allow pop-ups to print the bill')}
 const h=shopInfo(),fs=wm==58?10.5:12,pw=wm==58?48:72,D=rDays(o),tot=rTot(o),paid=rPaid(o),bal=r2(tot-paid),phs=h.phones.join(', '),ln=(a,b)=>`<div class="ln"><span>${a}</span><span>${b}</span></div>`,
 its=o.items.map(i=>`<div class="it"><b>${esc(i.gname)}</b><div class="ln"><span>${i.qty} × ${m2(i.price)} × ${dayTxt(D)}</span><span>${m2(i.price*i.qty*D)}</span></div>${rt?`<div class="sm">Returned now ${((rt.rets||[]).find(z=>z.gid==i.gid)||{}).v||0} · Back ${i.back}/${i.qty}</div>`:''}</div>`).join(''),
-ex=(o.extn?ln('Extension ('+dayTxt(o.xd||0)+')',m2(o.extn)):'')+(o.extra?ln(o.extra>0?'Extra charge':'Discount',(o.extra<0?'- ':'')+m2(Math.abs(o.extra))):'');
+ex=(o.note?`<div class="sm">Note: ${esc(o.note)}</div>`:'')+[...new Set(o.pays.map(p=>p.m).filter(Boolean))].map(m=>ln('Paid by '+m,m2(o.pays.filter(p=>p.m==m).reduce((a,p)=>a+p.a,0)))).join('')+(o.extn?ln('Extension ('+dayTxt(o.xd||0)+')',m2(o.extn)):'')+(o.extra?ln(o.extra>0?'Extra charge':'Discount',(o.extra<0?'- ':'')+m2(Math.abs(o.extra))):'');
 const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(o.inv)}</title><style>
-</style><script>function fit(){var st=document.getElementById('pg');if(!st){st=document.createElement('style');st.id='pg';document.head.appendChild(st)}var h=Math.ceil(document.body.scrollHeight*25.4/96)+3;st.textContent='@page{size:${wm}mm '+h+'mm;margin:0}'}addEventListener('load',fit);addEventListener('beforeprint',fit);fit();<\/script><style>*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+</style><script>function fit(){var st=document.getElementById('pg');if(!st){st=document.createElement('style');st.id='pg';document.head.appendChild(st)}if(!document.body)return;var h=Math.ceil(document.body.scrollHeight*25.4/96)+3;st.textContent='@page{size:${wm}mm '+h+'mm;margin:0}'}addEventListener('load',fit);addEventListener('beforeprint',fit);fit();<\/script><style>*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 html{background:#d6d6da}body{width:${pw}mm;margin:0 auto;padding:3mm 0 12mm;background:#fff;color:#000;font:600 ${fs}px/1.35 Arial,Helvetica,sans-serif}
 .tb{position:fixed;top:10px;right:14px;display:flex;gap:8px}.tb button{border:0;border-radius:8px;padding:9px 16px;font:700 13px Arial;background:#000;color:#fff;cursor:pointer}
 .cn{text-align:center}.lg{height:${wm==58?17:22}mm;width:auto;filter:grayscale(1) contrast(1.9)}
@@ -2272,20 +2282,22 @@ $('#exn').innerHTML=`${ico('clock',14)} New return time <b>${fT(o.due+d*864e5)}<
 let RB={};
 function retRent(id){rLoad();const o=S.rentals.find(x=>x.id==id);if(!o||!rIsOut(o))return;RB={id,touch:false};
 const rows=o.items.map((x,j)=>({x,j,left:x.qty-x.back})).filter(r=>r.left>0);
-rModal('Take back · '+esc(o.who),`<div class="rsum" id="rbsum"></div><p class="sm" style="margin:16px 0 8px">How many of each item came back?</p>${rows.map(r=>{const rem=(r.x.sns||[]).filter(sn=>!(r.x.bsns||[]).includes(sn));if(rem.length&&rem.length==r.left)return `<div class="rbr" style="flex-wrap:wrap"><div class="g"><b>${esc(r.x.gname)}</b><small>${r.left} out · ${M(r.x.price)} / day · tick the serial no that came back</small></div><div class="rbsn" style="width:100%">${rem.map((sn,k)=>`<label class="snc"><input type="checkbox" class="rbs" data-j="${r.j}" data-k="${k}" checked onchange="rbCalc()">${esc(sn)}</label>`).join('')}</div></div>`;return `<div class="rbr"><div class="g"><b>${esc(r.x.gname)}</b><small>${r.left} out · ${M(r.x.price)} / day</small></div><div class="stp"><button type="button" onclick="rbStep(${r.j},-1)" aria-label="Less">−</button><input type="number" id="rbq${r.j}" min="0" max="${r.left}" data-max="${r.left}" value="${r.left}" oninput="rbCalc()"><button type="button" onclick="rbStep(${r.j},1)" aria-label="More">+</button></div></div>`}).join('')}<div class="fg" style="margin-top:8px"><label>Late fee / extra charge (₹)<input class="in" type="number" min="0" name="extra" value="0" oninput="rbCalc()"></label><label>Payment received now (₹)<input class="in" type="number" min="0" name="paid" value="0" oninput="RB.touch=true;rbCalc()"></label></div>`,'Save',fm=>rbSave(fm,o),true);rbCalc()}
+rModal('Take back · '+esc(o.who),`<div class="rsum" id="rbsum"></div><p class="sm" style="margin:16px 0 8px">How many of each item came back?</p>${rows.map(r=>{const rem=(r.x.sns||[]).filter(sn=>!(r.x.bsns||[]).includes(sn));if(rem.length&&rem.length==r.left)return `<div class="rbr" style="flex-wrap:wrap"><div class="g"><b>${esc(r.x.gname)}</b><small>${r.left} out · ${M(r.x.price)} / day · tick the serial no that came back</small></div><div class="rbsn" style="width:100%">${rem.map((sn,k)=>`<label class="snc"><input type="checkbox" class="rbs" data-j="${r.j}" data-k="${k}" checked onchange="rbCalc()">${esc(sn)}</label>`).join('')}</div></div>`;return `<div class="rbr"><div class="g"><b>${esc(r.x.gname)}</b><small>${r.left} out · ${M(r.x.price)} / day</small></div><div class="stp"><button type="button" onclick="rbStep(${r.j},-1)" aria-label="Less">−</button><input type="number" id="rbq${r.j}" min="0" max="${r.left}" data-max="${r.left}" value="${r.left}" oninput="rbCalc()"><button type="button" onclick="rbStep(${r.j},1)" aria-label="More">+</button></div></div>`}).join('')}<div class="fg" style="margin-top:8px"><label>Late fee / extra charge (₹)<input class="in" type="number" min="0" name="extra" value="0" oninput="rbCalc()"></label><label>Payment received now (₹)<input class="in" type="number" min="0" name="paid" value="0" oninput="RB.touch=true;rbCalc()"></label><label>Discount (₹, optional)<input class="in" type="number" min="0" name="disc" placeholder="0" oninput="rbCalc()"></label></div>`,'Save',fm=>rbSave(fm,o),true);rbCalc()}
 function rbStep(j,d){const e=$('#rbq'+j);e.value=Math.max(0,Math.min(+e.dataset.max,(Math.floor(+e.value)||0)+d));rbCalc()}
 function rbGet(x,j){const left=x.qty-x.back,rem=(x.sns||[]).filter(sn=>!(x.bsns||[]).includes(sn));if(rem.length&&rem.length==left){const bx=[...document.querySelectorAll('.rbs[data-j="'+j+'"]')];if(bx.length){const l=bx.filter(b=>b.checked).map(b=>rem[+b.dataset.k]);return {v:l.length,max:left,list:l}}}const e=$('#rbq'+j);if(!e)return null;const m=+e.dataset.max;return {v:Math.max(0,Math.min(m,Math.floor(+e.value)||0)),max:m,list:null}}
 function rbCalc(){const o=S.rentals.find(x=>x.id==RB.id),f=$('#rf');if(!o||!f)return;let ret=0,all=true;
 o.items.forEach((x,j)=>{const r=rbGet(x,j);if(!r)return;ret+=r.v;if(r.v<r.max)all=false});
-const fee=+f.elements.extra.value||0,nb=rBal(o)+fee;const pay=+f.elements.paid.value||0;
+const fee=+f.elements.extra.value||0,nb=rBal(o)+fee-Math.max(0,+f.elements.disc.value||0);const pay=+f.elements.paid.value||0;
 $('#rbsum').innerHTML=`<div><small>Returning now</small><b>${ret}</b></div><div><small>Still with customer</small><b class="${all?'ok':'wait'}">${rOutQ(o)-ret}</b></div><div><small>Balance after</small><b class="${nb-pay>0?'wait':'ok'}">${M(Math.max(0,nb-pay))}</b></div>`}
-function rbSave(fm,o){const now=Date.now(),fee=+fm.elements.extra.value||0,pay=+fm.elements.paid.value||0,nb=rBal(o)+fee,rets=[];
+function rbSave(fm,o){const now=Date.now(),fee=+fm.elements.extra.value||0,pay=+fm.elements.paid.value||0,disc=Math.max(0,+fm.elements.disc.value||0),nb=rBal(o)+fee-disc,rets=[];
 o.items.forEach((x,j)=>{const r=rbGet(x,j);if(!r)return;const v=Math.min(x.qty-x.back,r.v);if(v)rets.push([x,v,r.list])});
-if(pay>nb)return 'Received cannot be more than the balance ('+M(Math.max(0,nb))+')';
-if(!rets.length&&!fee&&!pay)return 'Nothing to save yet';
+if(disc>Math.max(0,rBal(o)+fee))return 'Discount cannot be more than the balance ('+M(Math.max(0,rBal(o)+fee))+')';
+if(pay>Math.max(0,nb))return 'Received cannot be more than the balance ('+M(Math.max(0,nb))+')';
+if(!rets.length&&!fee&&!pay&&!disc)return 'Nothing to save yet';
 const late=now>o.due;
 rets.forEach(([x,v,l])=>{x.back+=v;x.backAt=now;if(l&&l.length)x.bsns=(x.bsns||[]).concat(l);const g=S.inventory.find(y=>y.id==x.gid);if(g&&(+o.out||0)<=now)g.available=Math.min(g.qty,g.available+v);o.log.push({t:now,x:'Returned '+x.gname+' × '+v+(l&&l.length?' ['+l.join(', ')+']':'')+(late?' (late)':'')})});
 if(fee){o.extra=(o.extra||0)+fee;o.log.push({t:now,x:'Extra charge '+M(fee)})}
+if(disc){o.extra=(o.extra||0)-disc;o.log.push({t:now,x:'Discount '+M(disc)})}
 if(pay){o.pays.push({t:now,a:pay});o.log.push({t:now,x:'Received '+M(pay)})}
 if(!rIsOut(o)){o.retAt=now;o.late=late}
 rSync(o);const b=rBal(o);toast(rIsOut(o)?rOutQ(o)+' item'+(rOutQ(o)>1?'s':'')+' still with '+o.who:'All gear is back'+(b>0?' · balance '+M(b)+' pending':' · fully paid'));}
@@ -2319,7 +2331,7 @@ return{Booking:pre+'Your '+o.title+' is booked. We will start the work soon.',Co
 const aTiles=()=>{const A=S.aorders,act=A.filter(o=>o.status!='Delivered'&&!o.rw),rdy=act.filter(o=>o.status=='Pad & Box').length,late=act.filter(o=>dd(o.due)<0).length,bal=A.reduce((s,o)=>s+aAmt(o)-aPaid(o),0);
 return `<span>${ico('book',16)}<b>${act.length}</b> in progress</span><span>${ico('truck',16)}<b>${rdy}</b> ready to deliver</span><span class="${late?'bad':''}">${ico('clock',16)}<b>${late}</b> late</span><span>${ico('wallet',16)}<b>${M(bal)}</b> to collect</span>`};
 const aRates=()=>S.cfg.papers.length?`<div class="card wh" style="margin:0 0 24px;padding:16px 20px"><b style="display:block;margin-bottom:10px">Paper rates · per page <span class="sm" style="font-weight:600">(base size)</span></b><div style="display:flex;gap:8px;flex-wrap:wrap">${S.cfg.papers.map(p=>`<span class="chip">${esc(p.name)} · ${M(p.rate)}</span>`).join('')}</div></div>`:'';
-const afb=()=>{const A=S.aorders.filter(o=>!o.rw),cnt=k=>k=='all'?A.length:A.filter(o=>o.status==k).length;return [['all','All'],...ST.map(s=>[s,sl(s)])].map(([k,l])=>`<button class="gtab ${cf==k?'on':''}" onclick="setAF('${k}')"><span>${l}</span><i>${cnt(k)}</i></button>`).join('')};
+const afb=()=>{const A=S.aorders.filter(o=>!o.rw),cnt=k=>k=='all'?S.aorders.length:A.filter(o=>o.status==k).length;return [['all','All'],...ST.map(s=>[s,sl(s)])].map(([k,l])=>`<button class="gtab ${cf==k?'on':''}" onclick="setAF('${k}')"><span>${l}</span><i>${cnt(k)}</i></button>`).join('')};
 function setAF(k){cf=k;aUpd()}
 function setTab(k){at=k;q='';cf='all';render()}
 function aUpd(){const l=$('#list');if(page!='products'||at!='orders'||!l)return render();l.innerHTML=R();$('#atiles').innerHTML=aTiles();$('#cfb').innerHTML=afb();ref()}
@@ -2395,8 +2407,8 @@ addEventListener('resize',()=>{const o=bkId&&bkO();if(!o)return;const m=bkDims(o
 addEventListener('keydown',e=>{if(!bkId||document.querySelector('#md.on'))return;if(e.key=='Escape')bkClose();else if(e.key=='ArrowRight')bkGo(1);else if(e.key=='ArrowLeft')bkGo(-1)});
 
 const aExact=()=>{const t=q.trim();if(!t)return null;const dg=t.replace(/\D/g,'');return S.aorders.find(o=>String(o.id).toLowerCase()==t||(dg&&/^\D*\d+$/.test(t)&&String(o.id).replace(/\D/g,'')==dg))};
-const aList=()=>{const ex=aExact();if(ex)return '<div style="grid-column:1/-1">'+aDetail(ex,1)+'</div>';const l=S.aorders.filter(o=>!o.rw).filter(o=>has(o,['name','title','id','phone'])).filter(o=>cf=='all'||o.status==cf).sort((a,b)=>(a.status=='Delivered')-(b.status=='Delivered')||a.due.localeCompare(b.due));
-return l.map(aCard).join('')||(S.aorders.length?'<p class="sub" style="grid-column:1/-1">No orders in this view.</p>':'<div class="card" style="text-align:center;grid-column:1/-1"><b>No album orders yet</b><p class="sm" style="margin:6px 0 0">Tap New album order. Pick the paper and pages, and the price and bill are made for you.</p></div>')};
+const aList=()=>{const ex=aExact();if(ex)return '<div style="grid-column:1/-1">'+aDetail(ex,1)+'</div>';const l=S.aorders.filter(o=>cf=='all'||(!o.rw&&o.status==cf)).filter(o=>has(o,['name','title','id','phone'])).sort((a,b)=>(a.status=='Delivered')-(b.status=='Delivered')||a.due.localeCompare(b.due));
+return l.map((o,i)=>o.rw?rwCard(o,i):aCard(o,i)).join('')||(S.aorders.length?'<p class="sub" style="grid-column:1/-1">No orders in this view.</p>':'<div class="card" style="text-align:center;grid-column:1/-1"><b>No album orders yet</b><p class="sm" style="margin:6px 0 0">Tap New album order. Pick the paper and pages, and the price and bill are made for you.</p></div>')};
 const prodR=()=>S.catalog.filter(p=>has(p,['name','type'])).map((p,i)=>`<div class="card ${PC[i%4]}" ${aos(i)}><div class="ic">${ico(p.type=='Album'?'book':'frame')}</div><b>${p.name}</b><div class="sm">${p.type}</div><p style="margin:12px 0;font-size:24px;font-weight:800">${M(p.price)}</p><p class="sm">${p.stock} in stock${p.stock<6?' · running low':''}</p><button class="btn" style="margin-top:14px;width:100%" onclick="editProd(${S.catalog.indexOf(p)})">Edit</button></div>`).join('')||none;
 
 /* ===== Albums · Bills tab: bills, payments (edit / delete / recover), bill history ===== */
@@ -2471,7 +2483,7 @@ function aDetail(o,inl){const id=o.id,amt=aAmt(o),pd=aPaid(o),bal=amt-pd,si=ST.i
 return `<div class="ald${inl?' inl':''}" style="--sc:${STC[si]||STC[0]}"><div class="ald-h"><div><span class="alc-id">${esc(id)}</span><h2>${esc(o.title)}</h2><p>${esc(o.name)} · +91 ${esc(o.phone||'')}</p></div><span class="alc-d ${d.c}">${d.t}</span></div>
 ${o.rw?`<div class="rw-bn"><span><b>In rework · ${o.rw.st}</b> — ${esc(o.rw.reason)}</span><button type="button" class="btn" onclick="X();setTab('rework')">Open Rework tab</button></div>`:''}<div class="ald-t">Stages · tap a number to move, add a note for each stage</div>
 <ul class="ald-sg">${ST.map((s,k)=>{const l=aLast(o,s);return `<li class="${k<si?'dn':k==si?'cu':''}" style="--sc:${STC[k]}"><button type="button" class="mk" ${k<si?'disabled':''} onclick="aUpdate('${id}',${b},${k})" title="${k<si?'Done · cannot go back':'Move to '+sl(s)}">${k<si?'✓':k+1}</button><div class="ald-sb"><b>${sl(s)}</b><small>${k>si?'Pending':l?aTm(l.t):'—'}</small>${sn[s]?`<p>${esc(sn[s])}</p>`:''}</div><button type="button" class="ald-nb" onclick="aNote('${id}',${k},${b})">${sn[s]?'Edit note':'+ Note'}</button></li>`}).join('')}</ul>
-<div class="ald-g">${kv('Album size',esc(o.size))}${kv('Total pages',tot)}${kv('Cover',esc(o.cover||'Standard cover'))}${(o.opts||[]).map(x=>kv(esc(x.g),esc(x.name)+(x.qty?' × '+x.qty:''))).join('')}${kv('Ordered on',o.created?fd(o.created):'—')}${kv('Delivery',esc(o.mode)+(o.address?' · '+esc(o.address):''))}${kv('Promised by',fd(o.due))}${o.tracking?kv('Tracking',esc(o.tracking)):''}</div>
+<div class="ald-g">${kv('Album size',esc(o.size))}${kv('Total pages',tot)}${kv('Cover',esc(o.cover||'Standard cover'))}${(o.opts||[]).map(x=>kv(esc(x.g),esc(x.name)+(x.qty?' × '+x.qty:''))).join('')}${AXF.filter(([k])=>o[k]).map(([k,l])=>kv(l,esc(o[k]))).join('')}${o.notes?kv('Notes',esc(o.notes)):''}${kv('Booking date',o.created?fd(o.created):'—')}${kv('Delivery',esc(o.mode)+(o.address?' · '+esc(o.address):''))}${kv('Promised by',fd(o.due))}${o.tracking?kv('Tracking',esc(o.tracking)):''}</div>
 <div class="ald-bl">${mx.map(m=>`<div><span>${esc(m.paper)} · ${m.pages} pp × ${M(m.rate)}</span><b>${M(m.rate*m.pages)}</b></div>`).join('')}${o.coverPrice?`<div><span>Cover · ${esc(o.cover)}</span><b>${M(o.coverPrice)}</b></div>`:''}${(o.opts||[]).filter(x=>x.price).map(x=>`<div><span>${esc(x.g)} · ${esc(x.name)}${x.qty?' × '+x.qty+' @ '+M(x.unit):''}</span><b>${M(x.price)}</b></div>`).join('')}${N(o.extra)?`<div><span>Extra charges</span><b>${M(o.extra)}</b></div>`:''}${N(o.disc)?`<div><span>Discount</span><b>− ${M(o.disc)}</b></div>`:''}${N(o.gstAmt)?`<div><span>GST ${+o.gst}%</span><b>${M(o.gstAmt)}</b></div>`:''}${N(o.dch)?`<div><span>Delivery charge</span><b>${M(o.dch)}</b></div>`:''}<div class="tt"><span>Album total</span><b>${M(amt)}</b></div><div><span>Received</span><b>${M(pd)}</b></div><div class="${bal>0?'wt':'okk'}"><span>${bal>0?'Balance':'Payment'}</span><b>${bal>0?M(bal):'Paid in full'}</b></div></div>
 <div class="ald-a">${done?'<span class="alc-b ok">Delivered ✓</span>':`<button type="button" class="btn pri" onclick="aNext('${id}')">${NL[o.status]}</button>`}${bal>0?`<button type="button" class="btn" onclick="pay('${o.inv}')">${ico('wallet',15)}Receive ${M(bal)}</button>`:''}<button type="button" class="btn" onclick="albumBill('${o.inv}')">${ico('print',15)}Bill</button><button type="button" class="btn" onclick="X();bEdit('i','${o.inv}')">${ico('edit',15)}Edit payment</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/91${o.phone}?text=${encodeURIComponent(aMsg(o))}">${ico('chat',15)}WhatsApp</a><a class="btn" href="tel:${o.phone}">${ico('phone',15)}Call</a><button type="button" class="btn" onclick="aForm(S.aorders.findIndex(z=>z.id=='${id}'))">${ico('edit',15)}Edit</button>${o.rw?`<button type="button" class="btn" style="color:var(--r)" onclick="rwCancel('${id}')">${ico('trash',15)}Remove from rework</button>`:`<button type="button" class="btn" onclick="rwAsk('${id}')">${ico('undo',15)}Send for rework</button><button type="button" class="btn" style="color:var(--r)" onclick="aDel('${id}')">${ico('trash',15)}Delete album</button>`}</div></div>`}
 function aOpen(id){const o=S.aorders.find(z=>z.id==id);if(!o)return;$('#mb').classList.add('wide');$('#mb').innerHTML=aDetail(o)+'<div class="bt"><button type="button" class="btn" onclick="X()">Close</button></div>';$('#md').classList.add('on');aOp=id}
@@ -2511,10 +2523,12 @@ const fb=[['all','All'],...ST.slice(0,5).map(s=>[s,sl(s)])].map(([k,l])=>`<butto
 return head('Rework','Albums sent back to fix. They go through the same stages again until delivered.',pb('Send album for rework','rwAsk()'))+tabs+`<div class="gtabs sm" id="cfb" style="margin-bottom:18px">${fb}</div>`+bar('Search customer, album or book no.')+`<div id="list" class="agrid">${rwList()}</div>`+(H.length?`<h2 style="margin:30px 0 12px">Reworked earlier · ${rwHist().length}</h2><div class="rwh">${H.map(({o,h})=>`<div class="rwh-r" onclick="aOpen('${o.id}')"><div><b>${esc(o.id)} · ${esc(o.title)}</b><small>${esc(o.name)} · Rework ${h.n} · ${esc(h.reason)}${h.note?' · '+esc(h.note):''}</small></div><span style="display:flex;gap:10px;align-items:center">Done ${fd(h.done)}<button type="button" class="btn" style="padding:6px 10px" aria-label="Remove from history" onclick="event.stopPropagation();rwHDel('${o.id}',${h.n})">${ico('trash',13)}</button></span></div>`).join('')}</div>`:'')}
 
 /* order form with live price */
-const aV=()=>{const e=$('#af').elements;return{no:e.no.value.trim(),cname:e.cname.value.trim(),phone:e.phone.value,title:e.title.value.trim(),si:+e.si.value,mix:AL.mx,ci:+e.ci.value,gi:AL.gg.map((_,i)=>{const el=e['g'+i];return el?+el.value:-1}),gq:AL.gg.map((_,i)=>{const el=e['q'+i];return el?Math.max(1,Math.floor(+el.value)||1):1}),extra:e.extra.value,disc:e.disc.value,gst:e.gst.value,due:e.due.value,mode:e.mode.value,address:e.address.value.trim(),dch:e.dch.value,paid:e.paid.value}};
-function aCalc(v){const s=AL.ss[v.si]||AL.ss[0],cv=AL.cc[v.ci],rows=(v.mix&&v.mix.length?v.mix:[{pi:0,pages:0}]).map(m=>{const p=AL.pp[m.pi]||AL.pp[0],rate=Math.round(p.rate*s.mult),pages=Math.max(0,Math.floor(+m.pages)||0);return{p,rate,pages,amt:rate*pages}}),
-pages=rows.reduce((a,x)=>a+x.pages,0),base=rows.reduce((a,x)=>a+x.amt,0),p=rows[0].p,rate=pages?Math.round(base/pages):rows[0].rate,cp=cv?cv.price:0,opts=AL.gg.map((g,i)=>{const it=g.items[(v.gi||[])[i]];if(!it)return null;const u=+it.price||0,qy=g.qty?((v.gq||[])[i]||1):0;return{g:g.name,name:it.name,unit:u,qty:qy||null,price:u*(qy||1)}}).filter(Boolean),op=opts.reduce((a,x)=>a+x.price,0),ex=Math.max(0,+v.extra||0),ds=Math.max(0,+v.disc||0),sub=Math.max(0,base+cp+op+ex-ds),gst=Math.round(sub*(+v.gst||0)/100),dc=v.mode==MODES[0]?0:Math.max(0,+v.dch||0);return{p,s,cv,rows,rate,pages,base,cp,opts,op,ex,ds,sub,gst,dc,total:sub+gst+dc}}
-function aSum(){if(!$('#af'))return;const v=aV(),r=aCalc(v),pd=Math.min(+v.paid||0,r.total),ln=(a,b,c='')=>`<div class="sl ${c}"><span>${a}</span><b>${b}</b></div>`;
+const AXF=[['variety','Variety'],['pad','Pad model'],['padColor','Pad rexin colour'],['box','Box model'],['boxColor','Box rexin colour']];
+const axIn=o=>AXF.map(([k,l])=>`<label>${l}<input class="in" name="${k}" list="ax-${k}" placeholder="Type or choose" value="${esc(o&&o[k]||'')}"><datalist id="ax-${k}">${[...new Set(S.aorders.map(z=>z[k]).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('')}</datalist></label>`).join('');
+const aV=()=>{const e=$('#af').elements;return{...Object.fromEntries([...AXF.map(a=>a[0]),'notes'].map(k=>[k,e[k].value.trim()])),no:e.no.value.trim(),cname:e.cname.value.trim(),phone:e.phone.value,title:e.title.value.trim(),si:+e.si.value,mix:AL.mx,cover:e.cover.value.trim(),gv:AL.gg.map((_,i)=>{const el=e['g'+i];return el?el.value.trim():''}),gq:AL.gg.map((_,i)=>{const el=e['q'+i];return el?Math.max(1,Math.floor(+el.value)||1):1}),extra:e.extra.value,disc:e.disc.value,gst:e.gst.value,due:e.due.value,mode:e.mode.value,address:e.address.value.trim(),dch:e.dch.value,paid:e.paid.value}};
+function aCalc(v){const s=AL.ss[v.si]||AL.ss[0],cv=v.cover?AL.cc.find(z=>z.name.toLowerCase()==v.cover.toLowerCase())||{name:v.cover,price:0}:null,rows=(v.mix&&v.mix.length?v.mix:[{pi:0,pages:0}]).map(m=>{const p=AL.pp[m.pi]||AL.pp[0],rate=Math.round(p.rate*s.mult),pages=Math.max(0,Math.floor(+m.pages)||0);return{p,rate,pages,amt:rate*pages}}),
+pages=rows.reduce((a,x)=>a+x.pages,0),base=rows.reduce((a,x)=>a+x.amt,0),p=rows[0].p,rate=pages?Math.round(base/pages):rows[0].rate,cp=cv?cv.price:0,opts=AL.gg.map((g,i)=>{const t=(v.gv||[])[i],it=t?g.items.find(z=>z.name.toLowerCase()==t.toLowerCase())||{name:t,price:0}:null;if(!it)return null;const u=+it.price||0,qy=(v.gq||[])[i]||1;return{g:g.name,name:it.name,unit:u,qty:qy||null,price:u*(qy||1)}}).filter(Boolean),op=opts.reduce((a,x)=>a+x.price,0),ex=Math.max(0,+v.extra||0),ds=Math.max(0,+v.disc||0),sub=Math.max(0,base+cp+op+ex-ds),gst=Math.round(sub*(+v.gst||0)/100),dc=v.mode==MODES[0]?0:Math.max(0,+v.dch||0);return{p,s,cv,rows,rate,pages,base,cp,opts,op,ex,ds,sub,gst,dc,total:sub+gst+dc}}
+function aSum(){if(!$('#af'))return;{const e=$('#af').elements;AL.gg.forEach((_,i)=>{if(e['g'+i])e['q'+i].hidden=!e['g'+i].value.trim()})}const v=aV(),r=aCalc(v),pd=Math.min(+v.paid||0,r.total),ln=(a,b,c='')=>`<div class="sl ${c}"><span>${a}</span><b>${b}</b></div>`;
 amUpd(r);$('#dl').style.display=v.mode==MODES[0]?'none':'';
 $('#sm').innerHTML=ln('Album size',esc(r.s.name))+r.rows.filter(x=>x.pages).map(x=>ln(x.pages+' pages · '+esc(x.p.name)+' @ '+M(x.rate),M(x.amt))).join('')+(r.cp?ln('Cover · '+esc(r.cv.name),M(r.cp)):'')+r.opts.filter(x=>x.price).map(x=>ln(esc(x.g)+' · '+esc(x.name)+(x.qty?' × '+x.qty:''),M(x.price))).join('')+(r.ex?ln('Extra charges',M(r.ex)):'')+(r.ds?ln('Discount','− '+M(r.ds)):'')+(r.gst?ln('GST '+(+v.gst)+'%',M(r.gst)):'')+(r.dc?ln('Delivery charge',M(r.dc)):'')+ln('Total',M(r.total),'tt')+ln('Received',M(pd))+ln('Balance',M(r.total-pd),r.total-pd>0?'wait':'ok')}
 function amDraw(){$('#amx').innerHTML=AL.mx.map((m,i)=>`<div class="amr" style="--pc:${pCol(AL.pp[m.pi]?AL.pp[m.pi].name:'')}"><select class="in" aria-label="Paper quality" onchange="amSet(${i},'pi',this.value,this)">${AL.pp.map((z,k)=>`<option value="${k}"${k==m.pi?' selected':''}>${esc(z.name)} · ${M(z.rate)}/page</option>`).join('')}</select><input class="in" type="number" min="1" step="1" value="${m.pages}" aria-label="Pages" oninput="amSet(${i},'pages',this.value,this)"><span class="aml" id="aml${i}"></span>${AL.mx.length>1?`<button type="button" class="btn" onclick="amDel(${i})" aria-label="Remove paper">${ico('trash',15)}</button>`:'<span></span>'}</div>`).join('')}
@@ -2522,21 +2536,27 @@ function amSet(i,k,v,el){AL.mx[i][k]=k=='pi'?+v:v;if(k=='pi'&&AL.pp[+v])el.close
 function amAdd(){const used=AL.mx.map(m=>m.pi),nx=AL.pp.findIndex((_,k)=>!used.includes(k));AL.mx.push({pi:nx<0?0:nx,pages:10});amDraw();aSum()}
 function amDel(i){AL.mx.splice(i,1);amDraw();aSum()}
 function amUpd(r){r.rows.forEach((x,i)=>{const e=$('#aml'+i);if(e)e.textContent=M(x.amt)});const t=$('#amtp');if(t)t.textContent=r.pages}
+function agDel(i,el){const n=AL.gg[i].name;if(!confirm('Delete the "'+n+'" column from all new orders?'))return;S.cfg.groups=(S.cfg.groups||[]).filter(g=>g.name!=n);S.cfg.off=[...new Set([...(S.cfg.off||[]),n])];el.closest('label').remove();save();aSum();toast(n+' deleted')}
 function aForm(x){const o=x==null?null:S.aorders[x],c=S.cfg;
 if(!o&&(!c.papers.length||!c.sizes.length)){toast('Add paper quality and album size in the price list first');return priceList()}
 const L=(a,s)=>a.some(z=>z.name==s.name)?a.map(z=>z.name==s.name?s:z):[...a,s];
 const pp=o?aMix(o).reduce((a,m)=>L(a,{name:m.paper,rate:m.paperRate}),c.papers):c.papers,ss=o?L(c.sizes,{name:o.size,mult:o.sizeMult}):c.sizes,cc=o&&o.cover?L(c.covers,{name:o.cover,price:o.coverPrice}):c.covers;
-const gg=(c.groups||[]).map(g=>({name:g.name,qty:!!g.qty,items:g.items.map(z=>({...z}))}));if(o&&o.opts)o.opts.forEach(q=>{let g=gg.find(z=>z.name==q.g);if(!g){g={name:q.g,qty:q.qty!=null,items:[]};gg.push(g)}const up=q.unit!=null?q.unit:q.price,i=g.items.findIndex(z=>z.name==q.name);if(i<0)g.items.push({name:q.name,price:up});else g.items[i]={name:q.name,price:up}});
+const gg=(c.groups||[]).map(g=>({name:g.name,qty:!!g.qty,items:g.items.map(z=>({...z}))}));[['Calendar',/calend/i],['Pendrive box',/pen ?drive/i],['Cup',/\bcup|mug/i],['Key chain',/key ?chain/i],['Frames',/frame/i]].forEach(([n,re])=>{if(!gg.some(g=>re.test(g.name))&&!(c.off||[]).some(x=>re.test(x)))gg.push({name:n,qty:true,items:[]})});
+if(o&&o.opts)o.opts.forEach(q=>{let g=gg.find(z=>z.name==q.g);if(!g){g={name:q.g,qty:q.qty!=null,items:[]};gg.push(g)}const up=q.unit!=null?q.unit:q.price,i=g.items.findIndex(z=>z.name==q.name);if(i<0)g.items.push({name:q.name,price:up});else g.items[i]={name:q.name,price:up}});
 AL={pp,ss,cc,gg};AL.mx=o?aMix(o).map(m=>({pi:Math.max(0,pp.findIndex(z=>z.name==m.paper)),pages:m.pages})):[{pi:0,pages:30}];
 const ix=(a,n)=>Math.max(0,a.findIndex(z=>z.name==n)),op=(a,f,s)=>a.map((z,i)=>`<option value="${i}"${i==s?' selected':''}>${esc(f(z))}</option>`).join(''),val=(k,d)=>esc(o?o[k]:d);
 $('#mb').classList.add('wide');
 $('#mb').innerHTML=`<h2>${o?'Edit album order · '+o.id:'New album order'}</h2><form id="af" autocomplete="off">
+<label>Booking date (auto)<input class="in" readonly tabindex="-1" value="${fd(o&&o.created||T)}"></label>
 <div class="fg"><label>Customer name<input class="in" name="cname" list="cl" required value="${val('name','')}"><datalist id="cl">${S.customers.map(z=>`<option value="${esc(z.name)}">`).join('')}</datalist></label><label>WhatsApp number (10 digits)<input class="in" name="phone" type="tel" required value="${val('phone','')}"></label></div>
 <div class="fg"><label>Album number<input class="in" name="no" type="number" min="1" step="1" inputmode="numeric" placeholder="Auto · ${aId().replace(/\D/g,'')}" value="${o?esc(String(o.id).replace(/\D/g,'')):''}"><small class="sm" style="display:block;margin-top:4px">${o?'You can change the number':'Leave empty for automatic number'}</small></label><label>Album name<input class="in" name="title" required placeholder="e.g. Wedding album" value="${val('title','')}"></label></div>
 <div class="fs">Album and price</div>
-<div class="fg"><label>Album size<select class="in" name="si">${op(ss,z=>z.name,o?ix(ss,o.size):Math.min(1,ss.length-1))}</select></label><label>Cover<select class="in" name="ci">${cc.length?op(cc,z=>z.name+(z.price?' · +'+M(z.price):''),o&&o.cover?ix(cc,o.cover):0):'<option value="-1">Standard cover</option>'}</select></label></div>
-${gg.length?`<div class="fg">${gg.map((g,i)=>{const q=o&&o.opts&&o.opts.find(z=>z.g==g.name),sel=q?g.items.findIndex(z=>z.name==q.name):-1,sl=`<select class="in" name="g${i}" style="font-weight:700${g.qty?';flex:1;min-width:0':''}"><option value="-1"${sel<0?' selected':''}>None</option>${op(g.items,z=>z.name+(z.price?(g.qty?' · '+M(z.price)+' each':' · +'+M(z.price)):''),sel)}</select>`;return `<label><b style="font-weight:800">${esc(g.name)}</b>${g.qty?`<span style="display:flex;gap:8px">${sl}<input class="in" name="q${i}" type="number" min="1" step="1" value="${q&&q.qty?q.qty:1}" style="width:84px;font-weight:700" aria-label="Quantity"></span>`:sl}</label>`}).join('')}</div>`:''}
-<div class="fs">Paper &amp; pages</div><p class="sm" style="margin:-6px 0 12px">Some pictures can use a different paper. Add one row for each paper.</p><div id="amx"></div><button type="button" class="btn" style="padding:9px 14px;font-size:13px" onclick="amAdd()">${ico('plus',16)}Add another paper</button><div class="amt">Total pages: <b id="amtp">0</b></div>
+<div class="fg"><label>Printing size<select class="in" name="si">${op(ss,z=>z.name,o?ix(ss,o.size):Math.min(1,ss.length-1))}</select></label><label>Cover<input class="in" name="cover" list="cvl" placeholder="Type or choose" value="${esc(o&&o.cover||'')}"><datalist id="cvl">${cc.map(z=>`<option value="${esc(z.name)}">${z.price?'+'+M(z.price):''}</option>`).join('')}</datalist></label></div>
+<div class="fs">Print quality &amp; pages</div><p class="sm" style="margin:-6px 0 12px">Some pictures can use a different paper. Add one row for each paper.</p><div id="amx"></div><button type="button" class="btn" style="padding:9px 14px;font-size:13px" onclick="amAdd()">${ico('plus',16)}Add another paper</button><div class="amt">Total pages: <b id="amtp">0</b></div>
+<div class="fs">Variety, pad and box</div><div class="fg">${axIn(o)}</div>
+<label>Notes<textarea class="in" name="notes" rows="3">${esc(o&&o.notes||'')}</textarea></label>
+<div class="fs">Add-ons</div>
+${gg.length?`<div class="fg">${gg.map((g,i)=>{const q=o&&o.opts&&o.opts.find(z=>z.g==g.name),names=[...new Set([...g.items.map(z=>z.name),...S.aorders.flatMap(z=>(z.opts||[]).filter(x=>x.g==g.name).map(x=>x.name))])];return `<label><b style="font-weight:800">${esc(g.name)}</b><span role="button" tabindex="0" title="Delete column" aria-label="Delete ${esc(g.name)} column" style="float:right;cursor:pointer;color:#c0392b;font-weight:800;padding:0 8px" onclick="event.preventDefault();agDel(${i},this)" onkeydown="if(event.key=='Enter'){event.preventDefault();event.stopPropagation();agDel(${i},this)}">✕</span><span style="display:flex;gap:8px"><input class="in" name="g${i}" list="gl${i}" placeholder="Type here" style="flex:1;min-width:0;font-weight:700" value="${esc(q?q.name:'')}"><input class="in" name="q${i}" type="number" min="1" step="1" value="${q&&q.qty?q.qty:1}" style="width:84px;font-weight:700" aria-label="Quantity"${q?'':' hidden'}></span><datalist id="gl${i}">${names.map(n=>{const it=g.items.find(z=>z.name==n);return `<option value="${esc(n)}">${it&&it.price?M(it.price):''}</option>`}).join('')}</datalist></label>`}).join('')}</div>`:''}
 <div class="fg"><label>Extra charges (₹)<input class="in" name="extra" type="number" min="0" value="${o?o.extra:0}"></label><label>Discount (₹)<input class="in" name="disc" type="number" min="0" value="${o?o.disc:0}"></label></div>
 <label>GST<select class="in" name="gst">${['0','5','12','18'].map(g=>`<option${(o?+o.gst:0)==+g?' selected':''}>${g}</option>`).join('')}</select></label>
 <div class="fs">Delivery</div>
@@ -2548,6 +2568,8 @@ ${gg.length?`<div class="fg">${gg.map((g,i)=>{const q=o&&o.opts&&o.opts.find(z=>
 const fm=$('#af');fm.addEventListener('input',aSum);fm.addEventListener('change',aSum);
 fm.elements.cname.addEventListener('change',()=>{const z=S.customers.find(k=>k.name.toLowerCase()==fm.elements.cname.value.trim().toLowerCase());if(z&&z.phone&&!fm.elements.phone.value)fm.elements.phone.value=ph(z.phone)});
 fm.onsubmit=e=>{e.preventDefault();aSave(x)};
+fm.addEventListener('keydown',e=>{const t=e.target;if(e.key!='Enter'||e.shiftKey||e.isComposing||!t.matches('input,select,textarea'))return;e.preventDefault();
+const l=[...fm.querySelectorAll('input:not([readonly]):not([type=hidden]),select,textarea')].filter(z=>!z.disabled&&z.offsetParent),n=l[l.indexOf(t)+1]||fm.querySelector('.btn.pri');n.focus();if(n.select&&n.tagName=='INPUT')n.select();n.scrollIntoView({block:'center'})});
 $('#md').classList.add('on');amDraw();aSum();fm.elements.cname.focus()}
 function aSave(x){const o=x==null?null:S.aorders[x],v=aV(),r=aCalc(v),pd=+v.paid||0;
 if(!v.cname)return toast('Enter the customer name');if(ph(v.phone).length!=10)return toast('Enter a valid 10 digit WhatsApp number');if(!v.title)return toast('Enter the album name');
@@ -2555,7 +2577,7 @@ if(v.no&&!/^\d{1,9}$/.test(v.no))return toast('Album number must be digits only'
 const nid=v.no?'AL-'+(+v.no):'';if(nid&&S.aorders.some(z=>z!==o&&String(z.id).toUpperCase()==nid))return toast('Album number '+(+v.no)+' is already used');
 if(r.pages<1)return toast('Enter the number of pages');if(!v.due)return toast('Pick the delivery date');if(!o&&v.due<T)return toast('Delivery date cannot be in the past');
 if(v.mode!=MODES[0]&&!v.address)return toast('Enter the delivery address');if(pd>r.total)return toast('Received cannot be more than the total ('+M(r.total)+')');
-const d={name:v.cname,phone:ph(v.phone),title:v.title,size:r.s.name,sizeMult:r.s.mult,paper:r.rows.filter(x=>x.pages).length>1?'Mixed paper':r.p.name,paperRate:r.p.rate,mix:r.rows.filter(x=>x.pages).map(x=>({paper:x.p.name,paperRate:x.p.rate,rate:x.rate,pages:x.pages})),pages:r.pages,rate:r.rate,cover:r.cv?r.cv.name:'',coverPrice:r.cp,opts:r.opts,extra:r.ex,disc:r.ds,gst:+v.gst||0,gstAmt:r.gst,dch:r.dc,sub:r.sub,total:r.total,due:v.due,mode:v.mode,address:v.mode==MODES[0]?'':v.address};
+const d={...Object.fromEntries([...AXF.map(a=>a[0]),'notes'].map(k=>[k,v[k]])),name:v.cname,phone:ph(v.phone),title:v.title,size:r.s.name,sizeMult:r.s.mult,paper:r.rows.filter(x=>x.pages).length>1?'Mixed paper':r.p.name,paperRate:r.p.rate,mix:r.rows.filter(x=>x.pages).map(x=>({paper:x.p.name,paperRate:x.p.rate,rate:x.rate,pages:x.pages})),pages:r.pages,rate:r.rate,cover:r.cv?r.cv.name:'',coverPrice:r.cp,opts:r.opts,extra:r.ex,disc:r.ds,gst:+v.gst||0,gstAmt:r.gst,dch:r.dc,sub:r.sub,total:r.total,due:v.due,mode:v.mode,address:v.mode==MODES[0]?'':v.address};
 const _h=o?aHist0(o,d):null;if(o){if(nid&&nid!=o.id){const iv0=aInv(o);o.id=nid;o.inv='INV-'+nid;if(iv0)iv0.id=o.inv}Object.assign(o,d);const iv=aInv(o);if(iv)iv.paid=pd;else S.invoices.unshift(mk(o.inv,d.name,o.created||T,d.total,pd,'Album · '+d.title));aSync(o);aHist1(o,_h)}
 else{const id=nid||aId();Object.assign(d,{id,ci:bkNext(),inv:'INV-'+id,status:'Booking',created:T,tracking:'',log:[{s:'Booking',t:Date.now()}]});S.aorders.unshift(d);S.invoices.unshift(mk(d.inv,d.name,T,d.total,pd,'Album · '+d.title));aSync(d)}
 addCust(d.name,pd,d.phone);cf='all';q='';at='orders';save();X();render();toast(o?'Order updated':'Order saved and bill created')}
@@ -2576,7 +2598,8 @@ if(!pa.length)return toast('Add at least one paper quality');if(!sz.length)retur
 for(const a of [pa,sz,cv])if(new Set(a.map(x=>x.n.toLowerCase())).size<a.length)return toast('Two items have the same name');
 const gr=[];for(const g of document.querySelectorAll('#pl-groups .xcol')){const n=g.querySelector('[name=gn]').value.trim(),it=[...g.querySelectorAll('.pgl .pr')].map(r=>({n:r.querySelector('[name=n]').value.trim(),v:+r.querySelector('[name=v]').value||0})).filter(x=>x.n);if(!n&&!it.length)continue;if(!n)return toast('Give the new column a name');if(!it.length)return toast('Add at least one option in "'+n+'"');if(new Set(it.map(x=>x.n.toLowerCase())).size<it.length)return toast('Two items in "'+n+'" have the same name');gr.push({name:n,qty:g.querySelector('[name=gq]').checked,items:it.map(x=>({name:x.n,price:x.v}))})}
 if(new Set(gr.map(x=>x.name.toLowerCase())).size<gr.length)return toast('Two columns have the same name');
-S.cfg={papers:pa.map(x=>({name:x.n,rate:x.v})),sizes:sz.map(x=>({name:x.n,mult:x.v})),covers:cv.map(x=>({name:x.n,price:x.v})),groups:gr};save();X();render();toast('Price list saved')}
+const on=gr.map(g=>g.name),off=[...new Set([...(S.cfg.off||[]),...(S.cfg.groups||[]).map(g=>g.name)])].filter(n=>!on.includes(n));
+S.cfg={...S.cfg,off,papers:pa.map(x=>({name:x.n,rate:x.v})),sizes:sz.map(x=>({name:x.n,mult:x.v})),covers:cv.map(x=>({name:x.n,price:x.v})),groups:gr};save();X();render();toast('Price list saved')}
 
 let bcat='all';
 function setBC(k){bcat=k;render()}
@@ -2719,7 +2742,7 @@ const gf=S.gifts.find(z=>z.inv==id),o=S.aorders.find(z=>z.inv==id)||gf||{},wi=!!
 its=(v.items&&v.items.length?v.items.map(i=>`<div class="it"><b>${esc(i.d)}</b><div class="ln"><span></span><span>${i.a<0?'- '+m2(-i.a):m2(i.a)}</span></div></div>`).join('')+(v.gstAmt?`<div class="it">${ln('GST ('+g+'%)',m2(v.gstAmt))}</div>`:'')+(v.dch?`<div class="it">${ln('Delivery charge',m2(v.dch))}</div>`:''):`<div class="it"><b>${esc(v.service)}</b><div class="ln"><span></span><span>${m2(sub)}</span></div></div>${g?`<div class="it">${ln('GST ('+g+'%)',m2(v.amount-sub))}</div>`:''}`),
 pl=wi?[]:cItems(v.name).filter(i=>grpOf(i.cat)=='eden'&&i.id!=id&&iDue(i)>0).sort((a,b)=>String(a.date).localeCompare(String(b.date))),pt=r2(pl.reduce((a,i)=>a+iDue(i),0)),
 prev=pl.length?`<div class="hr"></div><div class="pv">PREVIOUS DUE</div>`+pl.map(i=>ln(esc(i.cat)+' &middot; '+fd(i.date),m2(iDue(i)))).join('')+ln('<b>Previous due</b>','<b>'+m2(pt)+'</b>')+`<div class="due">TOTAL TO PAY ${m2(r2(pt+Math.max(0,bal)))}</div>`:'';
-const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(v.id)}</title><script>function fit(){var st=document.getElementById('pg');if(!st){st=document.createElement('style');st.id='pg';document.head.appendChild(st)}var h=Math.ceil(document.body.scrollHeight*25.4/96)+3;st.textContent='@page{size:${wm}mm '+h+'mm;margin:0}'}addEventListener('load',fit);addEventListener('beforeprint',fit);fit();<\/script><style>*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(v.id)}</title><script>function fit(){var st=document.getElementById('pg');if(!st){st=document.createElement('style');st.id='pg';document.head.appendChild(st)}if(!document.body)return;var h=Math.ceil(document.body.scrollHeight*25.4/96)+3;st.textContent='@page{size:${wm}mm '+h+'mm;margin:0}'}addEventListener('load',fit);addEventListener('beforeprint',fit);fit();<\/script><style>*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 html{background:#d6d6da}body{width:${pw}mm;margin:0 auto;padding:3mm 0 12mm;background:#fff;color:#000;font:600 ${fs}px/1.35 Arial,Helvetica,sans-serif}
 .tb{position:fixed;top:10px;right:14px;display:flex;gap:8px}.tb button{border:0;border-radius:8px;padding:9px 16px;font:700 13px Arial;background:#000;color:#fff;cursor:pointer}
 .cn{text-align:center}.lg{height:${wm==58?15:19}mm;width:auto;filter:grayscale(1) contrast(1.9)}
@@ -2946,7 +2969,7 @@ function billRoll(s,h,wm){const G=s.bt!='N',L=s.tax!='I',g=r2(s.gstTotal||0),hf=
 it=s.items.map(i=>`<div class="it"><b>${esc(i.d)}</b>${i.sn?`<em>S/N ${esc(i.sn)}</em>`:''}<div class="ln"><span>${i.qty} × ${m2(i.amt/i.qty)}</span><span>${m2(i.amt)}</span></div>${G?`<small>HSN ${esc(i.hsn)||'-'} · GST ${i.gst}%</small>`:''}</div>`).join(''),
 tl=(a,b)=>`<div class="ln"><span>${a}</span><span>${b}</span></div>`,phs=h.phones.join(', '),gst=h.gstins.join(', ');
 return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(s.id)}</title><style>
-</style><script>function fit(){var st=document.getElementById('pg');if(!st){st=document.createElement('style');st.id='pg';document.head.appendChild(st)}var h=Math.ceil(document.body.scrollHeight*25.4/96)+3;st.textContent='@page{size:${wm}mm '+h+'mm;margin:0}'}addEventListener('load',fit);addEventListener('beforeprint',fit);fit();<\/script><style>*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+</style><script>function fit(){var st=document.getElementById('pg');if(!st){st=document.createElement('style');st.id='pg';document.head.appendChild(st)}if(!document.body)return;var h=Math.ceil(document.body.scrollHeight*25.4/96)+3;st.textContent='@page{size:${wm}mm '+h+'mm;margin:0}'}addEventListener('load',fit);addEventListener('beforeprint',fit);fit();<\/script><style>*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 html{background:#d6d6da}body{width:${pw}mm;margin:0 auto;padding:3mm 0 12mm;background:#fff;color:#000;font:600 ${fs}px/1.35 Arial,Helvetica,sans-serif}
 .tb{position:fixed;top:10px;right:14px;display:flex;gap:8px}.tb button{border:0;border-radius:8px;padding:9px 16px;font:700 13px Arial;background:#000;color:#fff;cursor:pointer}
 .cn{text-align:center}.lg{height:${wm==58?17:22}mm;width:auto;filter:grayscale(1) contrast(1.9)}
@@ -3188,7 +3211,7 @@ function supStmtGo(key){const c=supEnt().find(z=>z.key==key);if(!c)return;if(!c.
 function supBillHtml(x,h,fmt){const G=x.t=='G',tot=+x.total||0,qty=+x.qty||0,rate=+x.rate||0,base=x.base!=null?+x.base:r2(qty*rate),ga=+x.gstAmt||0,pdv=r2(Math.min(+x.paid||0,tot)),dv=r2(tot-pdv),pl=supPayList(x),sc=supEnt(x.sec||'manza').find(z=>z.key==sKey(x.sup))||{},phs=h.phones.join('  ·  '),col=dv>0?'#c4121a':'#157a52';
 let rem=tot;const pr=pl.map((z,i)=>{rem=r2(rem-z.a);return{n:i+1,d:fd(z.d),t:z.n,a:z.a,r:rem}});
 if(fmt=='R80'||fmt=='R58'){const wm=fmt=='R58'?58:80,fs=wm==58?10.5:12,pw=wm==58?48:72,ln=(a,b)=>`<div class="ln"><span>${a}</span><span>${b}</span></div>`;
-return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(x.id)}</title><script>function fit(){var st=document.getElementById('pg');if(!st){st=document.createElement('style');st.id='pg';document.head.appendChild(st)}var h=Math.ceil(document.body.scrollHeight*25.4/96)+3;st.textContent='@page{size:${wm}mm '+h+'mm;margin:0}'}addEventListener('load',fit);addEventListener('beforeprint',fit);fit();<\/script><style>*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(x.id)}</title><script>function fit(){var st=document.getElementById('pg');if(!st){st=document.createElement('style');st.id='pg';document.head.appendChild(st)}if(!document.body)return;var h=Math.ceil(document.body.scrollHeight*25.4/96)+3;st.textContent='@page{size:${wm}mm '+h+'mm;margin:0}'}addEventListener('load',fit);addEventListener('beforeprint',fit);fit();<\/script><style>*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 html{background:#d6d6da}body{width:${pw}mm;margin:0 auto;padding:3mm 0 12mm;background:#fff;color:#000;font:600 ${fs}px/1.35 Arial,Helvetica,sans-serif}
 .tb{position:fixed;top:10px;right:14px;display:flex;gap:8px}.tb button{border:0;border-radius:8px;padding:9px 16px;font:700 13px Arial;background:#000;color:#fff;cursor:pointer}
 .cn{text-align:center}h1{margin:1.5mm 0 0;font:900 ${fs+4}px/1.15 Arial;letter-spacing:.05em;text-transform:uppercase}.sm{font-size:${fs-1.5}px}
@@ -3806,5 +3829,77 @@ scan(document.body);
 }
 </style>
 <script src="push.js"></script>
+<script>
+/* ===== Client changes: notes, payment method, date, advance booking, edit, admin delete ===== */
+(function(){
+const day=d=>new Date(d-new Date(d).getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const MODES=['Cash','UPI','Card','Bank'];
+let ADV=false,cm0;
+const modeSel=`<label>Payment method<select class="in" name="pmode"><option value="">Select</option>${MODES.map(m=>`<option>${m}</option>`).join('')}</select></label>`;
+const noteBox=v=>`<label style="display:block;margin-top:10px">Notes<textarea class="in" name="note" rows="2">${esc(v||'')}</textarea></label>`;
+const om=rModal;
+rModal=function(t,inner,ok,cb,wide){
+const isNew=t.startsWith('Give gear'),pay=isNew||t.startsWith('Receive payment')||t.startsWith('Take back');
+if(!pay)return om(t,inner,ok,cb,wide);
+const adv=isNew&&ADV;
+const fm=om(adv?'Advance booking':t,inner,adv?'Save booking':ok,f=>{
+const m=f.elements.pmode.value,got=+((f.elements.paid||f.elements.a||{}).value)||0;
+if(adv&&!f.elements.ev.value)return 'Select the booking date';
+if(got>0&&!m)return 'Select the payment method';
+const old=new Set(S.rentals.flatMap(o=>o.pays)),ids=new Set(S.rentals.map(o=>o.id));
+const r=cb(f);if(r)return r;
+S.rentals.forEach(o=>{o.pays.forEach(p=>{if(!old.has(p)){p.m=m;o.log.push({t:p.t,x:'Paid by '+m})}});
+if(isNew&&!ids.has(o.id)){o.note=f.elements.note.value.trim();if(o.note)o.log.push({t:Date.now(),x:'Note: '+o.note})}});
+},wide);
+fm.querySelector('.bt').insertAdjacentHTML('beforebegin',`<div class="fg" style="margin-top:10px">${modeSel}</div>${isNew?noteBox():''}`);
+return fm};
+
+const og=giveRent;
+giveRent=function(gid,pre){
+const adv=ADV||!!(pre&&pre.a&&pre.a>day(Date.now()));ADV=adv;
+og(gid,pre);ADV=false;const f=$('#rf');if(!f||!f.elements.ev)return;
+const lab=f.elements.ev.closest('label');
+if(!adv){lab.innerHTML=`Rental date (auto)<input class="in" value="${fd(day(Date.now()))}" readonly><input type="hidden" name="ev">`;return}
+lab.style.display='none';
+lab.parentElement.insertAdjacentHTML('afterend','<div class="dsec" id="advcal"></div>');
+const d=new Date((pre&&pre.a?pre.a:day(Date.now()+864e5))+'T00:00');cm0=new Date(d.getFullYear(),d.getMonth(),1);advDraw()};
+window.advBook=()=>{ADV=true;giveRent()};
+window.advMove=n=>{cm0.setMonth(cm0.getMonth()+n);advDraw()};
+window.advPick=k=>{const f=$('#rf');f.elements.ev.value=k;f.elements.pick.value=k+'T10:00';advDraw();nrDraw()};
+function advDraw(){const f=$('#rf'),sel=f.elements.ev.value,y=cm0.getFullYear(),m=cm0.getMonth(),today=day(Date.now());
+let h=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><button type="button" class="btn" onclick="advMove(-1)" aria-label="Previous month">‹</button><b style="font-size:18px">${MN[m]} ${y}</b><button type="button" class="btn" onclick="advMove(1)" aria-label="Next month">›</button></div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center">`+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<small>${x}</small>`).join('')+'<i></i>'.repeat((new Date(y,m,1).getDay()+6)%7);
+for(let i=1,n=new Date(y,m+1,0).getDate();i<=n;i++){const k=day(new Date(y,m,i).getTime());h+=`<button type="button" class="btn${k==sel?' pri':''}" style="padding:14px 0;font-size:17px" ${k<=today?'disabled':''} onclick="advPick('${k}')">${i}</button>`}
+$('#advcal').innerHTML=h+`</div><p class="sm">${sel?'Booking date: <b>'+fd(sel)+'</b>':'Select a date (required)'}</p>`}
+/* reset the advance flag whenever a normal button is tapped */
+document.addEventListener('click',e=>{const b=e.target.closest('[onclick^="giveRent("]');if(b)ADV=false},true);
+
+window.editRent=id=>{rLoad();const o=S.rentals.find(x=>x.id==id);if(!o)return;const bk=o.out>Date.now();
+om('Edit rental · '+esc(o.who),`<div class="fg"><label>Customer name<input class="in" name="who" value="${esc(o.who)}"></label><label>WhatsApp number<input class="in" name="phone" type="tel" value="${esc(o.phone)}"></label><label>Days<input class="in" name="days" type="number" min="1" max="365" value="${rDays(o)}"></label>${bk?`<label>Booking date<input class="in" name="dt" type="date" min="${day(Date.now()+864e5)}" value="${day(o.out)}"></label>`:''}${o.items.map((x,i)=>`<label>${esc(x.gname)} × ${x.qty} · ₹ per day<input class="in" name="r${i}" type="number" min="0" value="${x.price}"></label>`).join('')}</div>${noteBox(o.note)}`,'Save changes',f=>{
+const E=f.elements,who=E.who.value.trim(),pn=ph(E.phone.value),D=Math.floor(+E.days.value);
+if(!who)return 'Enter the customer name';if(pn.length!=10)return 'Enter a valid 10 digit WhatsApp number';if(!(D>=1&&D<=365))return 'Days must be 1 to 365';
+const rates=o.items.map((x,i)=>E['r'+i].value);if(rates.some(v=>v===''||!(+v>=0)))return 'Enter a price for every item';
+const out=bk&&E.dt.value&&E.dt.value!=day(o.out)?new Date(E.dt.value+'T10:00').getTime():o.out;
+if(bk&&out<=Date.now())return 'Booking date must be in the future';
+const due=out+(o.due-o.out)+(D-rDays(o))*864e5;
+if(out!=o.out||due>o.due)for(const x of o.items){const g=S.inventory.find(y=>y.id==x.gid);if(!g)continue;let used=0;const sns=[];
+S.rentals.forEach(z=>{if(z===o||!(z.out<due&&Math.max(z.due,z.items.some(i=>i.qty>i.back)&&z.due<Date.now()?Infinity:z.due)>out))return;z.items.forEach(i=>{if(i.gid==x.gid){used+=i.qty-i.back;(i.sns||[]).forEach(n=>{if(!(i.bsns||[]).includes(n))sns.push(n)})}})});
+if(used+x.qty-x.back>g.qty||(x.sns||[]).some(n=>!(x.bsns||[]).includes(n)&&sns.includes(n)))return g.name+' is already booked for those days'}
+const tot=o.items.reduce((a,x,i)=>a+x.qty*rates[i],0)*D+(o.extn||0)+(o.extra||0);
+if(tot<rPaid(o))return 'New total '+M(tot)+' is less than the amount already paid';
+const before=M(rTot(o)),renamed=who!=o.who;
+Object.assign(o,{who,phone:pn,days:D,out,due,note:E.note.value.trim()});o.items.forEach((x,i)=>x.price=+rates[i]);
+const b=S.bookings.find(x=>x.id==o.bid),v=S.invoices.find(x=>x.id==o.inv);if(b)Object.assign(b,{name:who,phone:pn,date:rcKey(out)});if(v)v.name=who;
+if(renamed)addCust(who,0,pn);
+o.log.push({t:Date.now(),x:'Edited · total '+before+' → '+M(rTot(o))});rRecalc();rSync(o);toast('Rental updated')},true)};
+
+const od=delRent;
+delRent=function(id){if(isStaff())return toast('Only admin can delete');od(id)};
+function deco(){
+document.querySelectorAll('#main [onclick^="delRent("]:not([data-x])').forEach(b=>{b.dataset.x=1;
+const id=b.getAttribute('onclick').split("'")[1],e=document.createElement('button');e.className='btn';e.style.cssText=b.style.cssText;e.title='Edit';e.setAttribute('aria-label','Edit');e.innerHTML=ico('edit',16);e.onclick=()=>editRent(id);b.before(e);if(isStaff())b.style.display='none'});
+document.querySelectorAll('#main [onclick="giveRent()"]:not([data-x])').forEach(b=>{b.dataset.x=1;const e=document.createElement('button');e.className='btn';e.textContent='📅 Advance booking';e.onclick=advBook;b.after(e)})}
+new MutationObserver(deco).observe(document.getElementById('main'),{childList:true,subtree:true});deco();
+})();
+</script>
 </body>
 </html>
