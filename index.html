@@ -9,41 +9,89 @@ var meta;try{meta=JSON.parse(_get(MK))||{}}catch(e){meta={}}meta.ts=meta.ts||{};
 function _get(k){return ls.getItem(k)}
 function saveMeta(){try{_set.call(ls,MK,JSON.stringify(meta))}catch(e){}}
 var H={apikey:KEY,'Content-Type':'application/json'};
-function api(path,opt){opt=opt||{};opt.headers=Object.assign({},H,opt.headers||{});return fetch(TBL+path,opt).then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(r.status+' '+t)});return r.status===204?null:r.text().then(function(t){return t?JSON.parse(t):null})})}
+function api(path,opt){opt=opt||{};if(window.AbortSignal&&AbortSignal.timeout)opt.signal=AbortSignal.timeout(60000);opt.headers=Object.assign({},H,opt.headers||{});return fetch(TBL+path,opt).then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(r.status+' '+t)});return r.status===204?null:r.text().then(function(t){return t?JSON.parse(t):null})})}
 /* status pill */
 var pill;function ui(t,c,hide){if(!document.body){return}if(!pill){pill=document.createElement('div');pill.id='edenSyncPill';pill.style.cssText='position:fixed;left:12px;bottom:12px;z-index:99999;font:600 11px system-ui,sans-serif;padding:6px 12px;border-radius:99px;background:#15151a;color:#fff;opacity:0;transition:opacity .3s;pointer-events:none;box-shadow:0 6px 18px #0004';document.body.appendChild(pill)}pill.textContent=t;pill.style.background=c||'#15151a';pill.style.opacity='1';clearTimeout(ui.t);if(hide)ui.t=setTimeout(function(){pill.style.opacity='0'},1800)}
-function status(s,m){var sk=s+(m||'');if(sk===state)return;state=sk;if(s==='ok')ui('☁ Synced','#16845b',1);else if(s==='off')ui('Sync error: '+(m||'offline'),'#b66a16');else if(s==='busy')ui('Syncing…','#15151a')}
+function status(s,m){var sk=s+(m||'');if(sk===state)return;state=sk;if(s==='ok')ui('☁ Synced','#16845b',1);else if(s==='off')ui('⏳ '+(m||'offline'),'#b66a16');else if(s==='busy')ui('Syncing…','#15151a')}
 /* hook writes */
 function mark(k,op){if(applying||!watch(k))return;meta.dirty[k]=op;ver[k]=(ver[k]||0)+1;saveMeta();clearTimeout(timer);timer=setTimeout(run,700)}
 P.setItem=function(k,v){_set.call(this,k,v);if(this===ls)mark(k,'set')};
 P.removeItem=function(k){_rem.call(this,k);if(this===ls)mark(k,'del')};
 function applyLocal(k,v,ts){applying=true;try{if(v==null)_rem.call(ls,k);else _set.call(ls,k,v)}finally{applying=false}if(ts)meta.ts[k]=ts;else delete meta.ts[k];saveMeta();try{window.dispatchEvent(new CustomEvent('eden-remote',{detail:{key:k}}))}catch(e){}}
-function pushKey(k){var op=meta.dirty[k],v=ver[k]||0,val=_get(k);if(op==='set'&&val==null)op='del';
- if(op==='set')return api('?on_conflict=key&select=key,updated_at',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify([{key:k,value:val}])}).then(function(r){if(r&&r[0])meta.ts[k]=r[0].updated_at;if((ver[k]||0)===v)delete meta.dirty[k]});
- return api('?key=eq.'+encodeURIComponent(k),{method:'DELETE',headers:{Prefer:'return=minimal'}}).then(function(){delete meta.ts[k];if((ver[k]||0)===v)delete meta.dirty[k]})}
-async function reconcile(){
- var rows=await api('?select=key,updated_at'),remote={};rows.forEach(function(r){remote[r.key]=r.updated_at});
- for(var k in remote){if(!watch(k)||meta.dirty[k])continue;var loc=_get(k);
-  if(loc==null||meta.ts[k]!==remote[k]){
-   var r=await api('?select=value,updated_at&key=eq.'+encodeURIComponent(k));if(!r||!r[0])continue;
-   if(loc!=null&&meta.ts[k]===undefined&&loc!==r[0].value){try{_set.call(ls,'eden_conflict_'+k,loc)}catch(e){}}
-   if(loc!==r[0].value)applyLocal(k,r[0].value,r[0].updated_at);else{meta.ts[k]=r[0].updated_at;saveMeta()}}}
+/* ===== 3-way merge: base (last synced), local, remote ===== */
+var SUM={paid:1,available:1,stock:1,sg:1,sn:1,spent:1,orders:1};
+function eq(a,b){if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;var k=Object.keys(a);if(k.length!==Object.keys(b).length)return false;return k.every(function(x){return x in b&&eq(a[x],b[x])})}
+function isObj(x){return !!x&&typeof x==='object'&&!Array.isArray(x)}
+function idx(a){var m=new Map(),n={};(a||[]).forEach(function(x){var k=x.id!=null?'i:'+x.id:x.gid!=null?'g:'+x.gid:x.name!=null?'n:'+x.name+'|'+(x.phone||''):'j:'+JSON.stringify(x);n[k]=(n[k]||0)+1;if(n[k]>1)k+='#'+n[k];m.set(k,x)});return m}
+function m3(b,l,r,key){
+ if(eq(r,b))return l;if(eq(l,b))return r;
+ if(SUM[key]&&typeof b==='number'&&typeof l==='number'&&typeof r==='number')return Math.round((l+r-b)*100)/100;
+ if(eq(l,r)&&!(b&&typeof b==='object'))return l;
+ if(Array.isArray(l)&&Array.isArray(r)){var ba=Array.isArray(b)?b:[];
+  if(l.concat(r,ba).every(isObj)){var B=idx(ba),L=idx(l),R=idx(r),out=[];
+   var add=function(k){var x=L.get(k),y=R.get(k),z=B.get(k);if(x!==undefined&&y!==undefined)out.push(m3(z,x,y));else{var one=x!==undefined?x:y;if(z===undefined||!eq(one,z))out.push(one)}};
+   R.forEach(function(v,k){if(!L.has(k)&&!B.has(k))add(k)});L.forEach(function(v,k){add(k)});R.forEach(function(v,k){if(!L.has(k)&&B.has(k))add(k)});return out}
+  var c={},s=function(x){return JSON.stringify(x)};r.forEach(function(x){c[s(x)]=(c[s(x)]||0)+1});l.forEach(function(x){c[s(x)]=(c[s(x)]||0)+1});ba.forEach(function(x){c[s(x)]=(c[s(x)]||0)-1});
+  var res=[];l.concat(r).forEach(function(x){var k=s(x);if(c[k]>0){res.push(x);c[k]--}});return res}
+ if(isObj(l)&&isObj(r)){var o={},bb=isObj(b)?b:{};Object.keys(Object.assign({},r,l)).forEach(function(k){var x=l[k],y=r[k],z=bb[k];
+  if(x===undefined){if(z===undefined||!eq(y,z))o[k]=y}else if(y===undefined){if(z===undefined||!eq(x,z))o[k]=x}else o[k]=m3(z,x,y,k)});return o}
+ return l}
+/* two offline devices made the same bill number: rename the local one, keep both */
+function tag(x){var s=JSON.stringify(x),h=7;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;var t='';for(i=0;i<3;i++){t+=String.fromCharCode(65+h%26);h=Math.floor(h/26)}return t}
+function renameClashes(b,l,r){if(!isObj(l)||!isObj(r))return l;b=isObj(b)?b:{};var map=new Map();
+ Object.keys(l).forEach(function(col){if(!Array.isArray(l[col])||!Array.isArray(r[col]))return;var B=idx((b[col]||[]).filter(isObj)),R=idx(r[col].filter(isObj));
+  idx(l[col].filter(isObj)).forEach(function(x,k){var y=R.get(k);if(x.id==null||B.has(k)||!y||eq(x,y))return;var id=String(x.id),t=tag(x),i=id.indexOf('/');var n=i<0?id+'-'+t:id.slice(0,i)+'-'+t+id.slice(i);map.set(id,n);map.set('INV-'+id,'INV-'+n)})});
+ if(!map.size)return l;
+ var deep=function(v){if(typeof v==='string')return map.get(v)||v;if(Array.isArray(v))return v.map(deep);if(isObj(v)){var o={};Object.keys(v).forEach(function(k){o[map.get(k)||k]=deep(v[k])});return o}return v};
+ var out={};Object.keys(l).forEach(function(col){var v=l[col],bv=b[col];
+  if(Array.isArray(v)){var old=new Set((bv||[]).map(function(x){return JSON.stringify(x)})),B=idx((bv||[]).filter(isObj));out[col]=v.map(function(x){return old.has(JSON.stringify(x))||(isObj(x)&&x.id!=null&&B.has('i:'+x.id))?x:deep(x)})}
+  else if(isObj(v)){var o={};Object.keys(v).forEach(function(k){var nw=!(bv&&k in bv);o[nw?map.get(k)||k:k]=v[k]});out[col]=o}
+  else out[col]=v});
+ return out}
+function mergeStr(b,l,r){var J=function(s){try{return s==null?undefined:JSON.parse(s)}catch(e){return undefined}};var L=J(l),R=J(r),B=J(b);if(L===undefined||R===undefined)return l===b?r:l;return JSON.stringify(m3(B,renameClashes(B,L,R),R))}
+/* base copy kept in IndexedDB */
+var dbp;function db(){return dbp||(dbp=new Promise(function(ok,no){var q=indexedDB.open('eden_sync',1);q.onupgradeneeded=function(){q.result.createObjectStore('base')};q.onsuccess=function(){ok(q.result)};q.onerror=function(){dbp=null;no(q.error)}}))}
+function idb(mode,fn){return db().then(function(d){return new Promise(function(ok,no){var t=d.transaction('base',mode),q=fn(t.objectStore('base'));t.oncomplete=function(){ok(q.result)};t.onerror=t.onabort=function(){no(t.error)}})})}
+var getBase=function(k){return idb('readonly',function(s){return s.get(k)})},setBase=function(k,v){return idb('readwrite',function(s){return s.put(v,k)})};
+function row(k){return api('?select=value,updated_at&key=eq.'+encodeURIComponent(k)).then(function(r){return r&&r[0]})}
+function done(k,ts){meta.ts[k]=ts;saveMeta()}
+async function syncKey(k,remoteTs){
+ var v0=ver[k]||0,op=meta.dirty[k],loc=_get(k);
+ if(op==='del'){await api('?key=eq.'+encodeURIComponent(k),{method:'DELETE',headers:{Prefer:'return=minimal'}});if((ver[k]||0)===v0){delete meta.dirty[k];delete meta.ts[k];saveMeta()}return}
+ if(!op&&loc!=null&&meta.ts[k]===remoteTs){if((await getBase(k))===undefined&&!meta.dirty[k])await setBase(k,loc);return}
+ var rem=await row(k),base=await getBase(k);
+ if((ver[k]||0)!==v0)return; /* user saved while we were downloading: redo next round */
+ var sent=await getBase('sent:'+k),W;try{W=rem&&JSON.parse(rem.value)._w}catch(e){}
+ if((ver[k]||0)!==v0)return;
+ if(sent&&W&&W.indexOf(sent.t)>=0){base=sent.from;await setBase(k,base);await setBase('sent:'+k,null)} /* last upload did reach the server */
+ loc=_get(k);
+ if(!meta.dirty[k]){if(!rem)return;if(rem.value!==loc)applyLocal(k,rem.value,rem.updated_at);done(k,rem.updated_at);await setBase(k,rem.value);return}
+ if(loc==null)return;
+ var out=loc,res;
+ var stamp=async function(){var o;try{o=JSON.parse(out)}catch(e){return}if(!isObj(o))return;var t=Date.now().toString(36)+Math.random().toString(36).slice(2,8);o._w=(W||[]).concat(t).slice(-200);out=JSON.stringify(o);await setBase('sent:'+k,{t:t,from:loc})};
+ if(!rem){await stamp();res=await api('?select=updated_at',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify([{key:k,value:out}])})}
+ else{if(rem.value!==loc)out=mergeStr(base,loc,rem.value);
+  if(out===rem.value)res=[rem];
+  else{await stamp();res=await api('?select=updated_at&key=eq.'+encodeURIComponent(k)+'&updated_at=eq.'+encodeURIComponent(rem.updated_at),{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({value:out,updated_at:new Date().toISOString()})})}}
+ if(!res||!res[0])return; /* another device wrote first: retry */
+ if((ver[k]||0)!==v0){await setBase(k,loc);return}
+ delete meta.dirty[k];if(out!==loc)applyLocal(k,out,res[0].updated_at);done(k,res[0].updated_at);await setBase(k,out)}
+async function cycle(){
+ var rows=await api('?select=key,updated_at'),remote={},err=null;rows.forEach(function(r){if(watch(r.key))remote[r.key]=r.updated_at});
  for(var i=0;i<ls.length;i++){var lk=ls.key(i);if(!watch(lk)||remote[lk]!==undefined||meta.dirty[lk])continue;
-  if(meta.ts[lk]!==undefined){applyLocal(lk,null)}else{meta.dirty[lk]='set';ver[lk]=(ver[lk]||0)+1}}
- /* keys deleted remotely that we only know through meta */
- Object.keys(meta.ts).forEach(function(k){if(remote[k]===undefined&&!meta.dirty[k]&&_get(k)==null)delete meta.ts[k]});
- saveMeta()}
+  if(meta.ts[lk]!==undefined){applyLocal(lk,null);i--}else{meta.dirty[lk]='set'}}
+ var keys=Object.keys(Object.assign({},remote,meta.dirty));
+ for(var j=0;j<keys.length;j++){try{await syncKey(keys[j],remote[keys[j]])}catch(e){err=e}}
+ saveMeta();if(err)throw err}
 async function run(){if(busy)return;busy=true;try{
  if(!navigator.onLine)throw new Error('offline');
- var ks=Object.keys(meta.dirty);if(ks.length)status('busy');
- for(var i=0;i<ks.length;i++)await pushKey(ks[i]);
- await reconcile();
- for(var k in meta.dirty){await pushKey(k)}
- saveMeta();status('ok')}catch(e){console.warn('[sync]',e&&e.message||e);status('off',String(e&&e.message||e).slice(0,110))}finally{busy=false}}
+ if(Object.keys(meta.dirty).length)status('busy');
+ if(navigator.locks)await navigator.locks.request('eden-sync',cycle);else await cycle();
+ if(Object.keys(meta.dirty).length)status('off','upload pending');else status('ok')}
+ catch(e){console.warn('[sync]',e&&e.message||e);status('off',Object.keys(meta.dirty).length?'Saved on this device · upload pending':'offline')}finally{busy=false}}
 var ready=Promise.race([run(),new Promise(function(r){setTimeout(r,6000)})]).then(function(){});
 setInterval(run,5000);addEventListener('online',run);document.addEventListener('visibilitychange',function(){if(!document.hidden)run()});
-addEventListener('pagehide',function(){try{Object.keys(meta.dirty).forEach(function(k){var v=_get(k);if(meta.dirty[k]==='set'&&v!=null&&v.length<50000)fetch(TBL+'?on_conflict=key',{method:'POST',keepalive:true,headers:Object.assign({},H,{Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify([{key:k,value:v}])})})}catch(e){}});
-window.EdenSync={ready:ready,run:run,meta:meta};
+window.EdenSync={ready:ready,run:run,meta:meta,merge:mergeStr};
 })();
 </script>
 <meta charset="UTF-8">
@@ -1500,6 +1548,23 @@ textarea.in{resize:vertical;font:inherit;min-height:72px}
 @media(max-width:600px){.ev-r{grid-template-columns:1fr;gap:4px}.ev-r>i{padding-top:0}}
 @media(max-width:820px){body.staff #nav.nav{grid-template-columns:repeat(2,1fr)}}
 </style>
+<style>
+#rtb.gtabs{flex-wrap:wrap;overflow:visible;row-gap:12px}
+.advl{display:grid;gap:14px}
+.adv{--c:#ef8a10;display:flex;flex-wrap:wrap;gap:18px;padding:16px;background:#fff;border-radius:20px;border-left:6px solid var(--c);box-shadow:0 8px 22px rgba(60,40,10,.09);color:#241c14}
+.adv-out{--c:#157a5b!important}.adv-late{--c:#d3432b!important}
+.adv-date{width:76px;align-self:flex-start;text-align:center;padding:10px 0;border-radius:14px;background:var(--c);color:#fff;line-height:1.15}
+.adv-date b{display:block;font-size:32px}.adv-date span{display:block;font-weight:700}.adv-date small{opacity:.85}
+.adv-main{flex:1 1 220px;min-width:0}
+.adv-who{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.adv-who h3{margin:0;font-size:19px}
+.adv-who em{font-style:normal;font-size:12px;font-weight:700;color:var(--c);border:1.5px solid var(--c);border-radius:99px;padding:3px 10px}
+.adv ul{list-style:none;margin:10px 0;padding:0;display:grid;gap:4px}.adv li{display:flex;align-items:center;gap:7px;font-weight:700}
+.adv p{margin:0;font-size:13.5px;line-height:1.7}
+.adv-side{flex:1 1 280px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.adv dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}.adv dl>div{background:#f5f0e8;border-radius:12px;padding:8px 10px}
+.adv dt{font-size:12px}.adv dd{margin:2px 0 0;font-size:18px;font-weight:800}.adv dd.ok{color:#157a5b}.adv dd.due{color:#c23a22}
+.adv-acts{display:flex;flex-wrap:wrap;gap:8px}
+</style>
 </head>
 <body class="lock">
 <div id="lg"><form class="card" id="lf" style="width:min(400px,100%)"><img id="lgLogo" alt="Eden Photo Garden" style="display:block;margin:0 auto 14px;width:100%;max-width:220px;height:auto"><h1 style="font-size:26px;text-align:center">Branch login</h1><p class="sub" style="text-align:center">Enter your branch ID and password</p><label>Branch ID<input class="in" id="lb" required autocapitalize="off" autocomplete="username"></label><label>Password<input class="in" id="lp" type="password" required autocomplete="current-password"></label><p id="le" class="bad" style="min-height:22px;margin:12px 0 6px"></p><button class="btn pri" style="width:100%;justify-content:center">Login</button></form></div>
@@ -1554,7 +1619,8 @@ const HS=(id,p)=>H('staff:'+id,p);
 const BK=()=>{try{return JSON.parse(localStorage.getItem('eden_branches'))||[]}catch(e){return[]}};
 const emptyData=()=>({bookings:[],customers:[],inventory:[],gtypes:[],purchases:[],catalog:[],invoices:[],products:[],sales:[],shop:{},expenses:[],rents:[],aorders:[],gifts:[],gkinds:[],cfg:DEF_CFG()});
 let S=null,BR=null;
-const save=()=>{if(!BR)return;try{localStorage.setItem('eden_data_'+BR.id,JSON.stringify(S))}catch(e){toast('Could not save - storage full')}};
+let SB=null;
+const save=()=>{if(!BR)return;const k='eden_data_'+BR.id;try{let out=JSON.stringify(S);const cur=localStorage.getItem(k);if(SB&&cur&&cur!==SB){out=EdenSync.merge(SB,out,cur);Object.assign(S,JSON.parse(out))}localStorage.setItem(k,out);SB=out}catch(e){toast('Could not save - storage full')}};
 $('#lgLogo').src=LOGO;
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#le').textContent='';
 const id=$('#lb').value.trim().toLowerCase().replace(/[^a-z0-9-]/g,''),b=BK().find(x=>x.id===id),pw=$('#lp').value;let role='';
@@ -1564,7 +1630,7 @@ if(!role){$('#le').textContent='Wrong branch ID or password';return}
 $('#lp').value='';sessionStorage.setItem('eden_session',id);sessionStorage.setItem('eden_role',role);enter(id)};
 function enter(id){const b=BK().find(x=>x.id===id);if(!b){sessionStorage.removeItem('eden_session');sessionStorage.removeItem('eden_role');return}
 ROLE=sessionStorage.getItem('eden_role')==='staff'?'staff':'admin';
-let d={};try{d=JSON.parse(localStorage.getItem('eden_data_'+id))||{}}catch(e){}
+let d={};SB=localStorage.getItem('eden_data_'+id);try{d=JSON.parse(SB)||{}}catch(e){}
 BR=b;S=Object.assign(emptyData(),d);if(!S.cfg||!S.cfg.papers)S.cfg=DEF_CFG();S.aorders=S.aorders||[];S.gifts=S.gifts||[];S.gkinds=S.gkinds||[];S.gtypes=S.gtypes||[];bkMig();S.products=S.products||[];S.sales=S.sales||[];S.shop=S.shop||{};pMig();S.inventory.forEach((g,i)=>{g.id=g.id||'G'+Date.now().toString(36)+i});$('#whoN').textContent=b.name+(isStaff()?' · Staff':'');applyRole();document.body.classList.remove('lock');page='bookings';render()}
 function logout(){sessionStorage.removeItem('eden_session');sessionStorage.removeItem('eden_role');location.reload()}
 function applyRole(){const st=isStaff();document.body.classList.toggle('staff',st);
@@ -1908,9 +1974,11 @@ function rRecalc(){const now=Date.now(),m={};(S.rentals||[]).forEach(o=>{if((+o.
 function rSync(o){const b=S.bookings.find(x=>x.id==o.bid),v=S.invoices.find(x=>x.id==o.inv),t=rTot(o),p=rPaid(o),d=rDays(o);
 if(b)Object.assign(b,{amount:t,paid:p,status:rIsOut(o)?'Out on rent':'Completed'});
 if(v)Object.assign(v,{amount:t,paid:p,items:o.items.map(i=>({d:i.gname+' × '+i.qty+' × '+dayTxt(d),a:i.price*i.qty*d})).concat(o.extn?[{d:'Extension ('+dayTxt(o.xd||0)+')',a:o.extn}]:[]).concat(o.extra?[{d:o.extra>0?'Extra charge':'Discount',a:o.extra}]:[])})}
+const rOwe=o=>!rIsOut(o)&&rBal(o)>0;
 const rFilter=t=>{const a=S.rentals.slice().sort((x,y)=>y.out-x.out);
 if(t=='out')return a.filter(rIsOut).sort((x,y)=>x.due-y.due);
-if(t=='pay')return a.filter(o=>rBal(o)>0);
+if(t=='pay')return a.filter(rOwe);
+if(t=='adv')return a.filter(o=>rIsOut(o)&&rPaid(o)>0).sort((x,y)=>x.out-y.out);
 if(t=='done')return a.filter(rDone);
 return a.filter(o=>!rDone(o)).sort((x,y)=>(rIsOut(y)?1:0)-(rIsOut(x)?1:0)||x.due-y.due)};
 const rcu=(v,m)=>`<span class="cu" data-v="${v}" ${m?'data-m="1"':''}>${m?M(v):v}</span>`;
@@ -1919,9 +1987,9 @@ return tile('lens','Out with customers',rcu(units),o.length?o.length+(o.length==
 +tile('clock','Overdue',rcu(late),late?'Call them now':'Nobody is late','pink','',1,late?'bad':'ok')
 +tile('wallet','Money to collect',rcu(due,1),owe.length?owe.length+(owe.length==1?' customer':' customers')+' pending':'All settled','lav','',2,due?'wait':'ok')
 +tile('cam','Ready to rent',rcu(av),'Available in the shop','mint','',3)};
-const rTabs=()=>{if(!['out','pay','done','gear','cal'].includes(rtab))rtab='out';const now=Date.now(),out=rFilter('out'),late=out.filter(o=>o.due<now).length,
-c={out:out.length,pay:rFilter('pay').length,done:rFilter('done').length,gear:S.inventory.length};
-return [['cal','Calendar','cal'],['out','Camera out','truck'],['pay','Money pending','wallet'],['done','Completed','bill'],['gear','My camera','cam']].map(([k,l,ic])=>`<button class="gtab ${rtab==k?'on':''}" onclick="setRT('${k}')">${ico(ic,22)}<span>${l}</span>${k=='cal'?'':`<i class="${k=='out'&&late?'bad':''}">${c[k]}</i>`}</button>`).join('')};
+const rTabs=()=>{if(!['out','adv','pay','done','gear','cal'].includes(rtab))rtab='out';const now=Date.now(),out=rFilter('out'),late=out.filter(o=>o.due<now).length,
+c={out:out.length,adv:rFilter('adv').length,pay:rFilter('pay').length,done:rFilter('done').length,gear:S.inventory.length};
+return [['cal','Calendar','cal'],['out','Camera out','truck'],['adv','Advance','clock'],['pay','Money pending','wallet'],['done','Completed','bill'],['gear','My camera','cam']].map(([k,l,ic])=>`<button class="gtab ${rtab==k?'on':''}" onclick="setRT('${k}')">${ico(ic,22)}<span>${l}</span>${k=='cal'?'':`<i class="${k=='out'&&late?'bad':''}">${c[k]}</i>`}</button>`).join('')};
 
 /* ===== Renter calendar : tap a date -> which gear is out / booked, what is free ===== */
 let rcY=+T.slice(0,4),rcM=+T.slice(5,7)-1,rcSEL=T;
@@ -2014,7 +2082,7 @@ return a.map((o,i)=>rCard(o,i,still)).join('')};
 function togR(id,el){if(rOpen.has(id))rOpen.delete(id);else rOpen.add(id);el.closest('.ro,.pw,.mc').querySelector('.rlog').classList.toggle('open')}
 
 /* ---- Alert banner + "today" board ---- */
-function rInfo(){const now=Date.now(),a=S.rentals||[],out=a.filter(rIsOut),late=out.filter(o=>o.due<now),soon=out.filter(o=>o.due>=now&&o.due-now<=864e5),owe=a.filter(o=>rBal(o)>0),due=owe.reduce((s,o)=>s+rBal(o),0);
+function rInfo(){const now=Date.now(),a=S.rentals||[],out=a.filter(rIsOut),late=out.filter(o=>o.due<now),soon=out.filter(o=>o.due>=now&&o.due-now<=864e5),owe=a.filter(rOwe),due=owe.reduce((s,o)=>s+rBal(o),0);
 return {late,soon,owe,due,k:late.length?'bad':soon.length?'warn':owe.length?'info':'good'}}
 function rBanner(){const i=rInfo(),nm=l=>l.slice(0,3).map(o=>esc(o.who)).join(', ')+(l.length>3?' +'+(l.length-3):''),
 T={bad:[i.late.length+(i.late.length==1?' rental is overdue':' rentals are overdue'),'Not returned yet: '+nm(i.late)],warn:[i.soon.length+(i.soon.length==1?' rental returns':' rentals return')+' within 24 hrs','Coming back: '+nm(i.soon)],info:[M(i.due)+' is waiting to be collected','Pending from: '+nm(i.owe)],good:['All clear · nothing pending','No camera overdue and no money pending.']}[i.k],
@@ -2022,7 +2090,7 @@ np='Notification' in window?Notification.permission:'none',
 pills=(i.late.length?`<span class="bp">${i.late.length} overdue</span>`:'')+(i.soon.length?`<span class="bp">${i.soon.length} due in 24 hrs</span>`:'')+(i.owe.length?`<span class="bp">${M(i.due)} to collect</span>`:'');
 return `<div class="rbn bn-${i.k}"><div class="g"><b>${T[0]}</b><small>${T[1]}${i.k!='info'&&i.owe.length?' · '+M(i.due)+' to collect':''}</small></div><div class="acts">${i.k!='good'?`<button class="btn bw" onclick="rQueue('all')">${ico('chat',15)}Send reminders</button>`:''}</div></div>`}
 function rTodo(){const now=Date.now(),a=S.rentals||[];
-return {ret:a.filter(o=>rIsOut(o)&&o.due-now<=864e5).sort((x,y)=>x.due-y.due),pay:a.filter(o=>rBal(o)>0).sort((x,y)=>rBal(y)-rBal(x))}}
+return {ret:a.filter(o=>rIsOut(o)&&o.due-now<=864e5).sort((x,y)=>x.due-y.due),pay:a.filter(rOwe).sort((x,y)=>rBal(y)-rBal(x))}}
 const rRow=(o,kind,i)=>{const now=Date.now(),left=o.due-now,bal=rBal(o),
 c=kind=='ret'?(left<0?'late':left<=6*36e5?'soon':'ok'):'pay',
 chip=kind=='ret'?(left<0?'Overdue '+dur(left):'Due in '+dur(left)):M(bal),
@@ -2070,15 +2138,24 @@ return `<div class="mc ${still?'st':''}" style="--i:${i};--ac:#7a58c8"><div clas
 <div class="mc-acts"><button class="btn pri" onclick="recvPay('${o.id}')">Receive ${M(bal)}</button><button class="btn wa" onclick="rWA('${o.id}','pay')" title="WhatsApp reminder">${ico('chat',16)}Remind</button><a class="btn" href="tel:${o.phone}" title="Call" aria-label="Call">${ico('phone',16)}</a><button class="btn" onclick="togR('${o.id}',this)" title="History" aria-label="History">${ico('clock',16)}</button><button class="btn" onclick="delRent('${o.id}')" title="Delete" aria-label="Delete">${ico('trash',16)}</button></div>${rAgo(o)}
 <div class="rlog ${rOpen.has(o.id)?'open':''}"><div><div class="lgi">${log}</div></div></div></div>`};
 const rDoneRow=(o,i)=>`<div class="card dn" style="--i:${i}"><div class="av">${ini(o.who)}</div><div class="g"><b>${esc(o.who)}</b><small>${esc(o.items.map(x=>x.gname+(x.qty>1?' ×'+x.qty:'')).join(', '))} · ${dayTxt(rTotDays(o))} · closed ${fT(o.retAt||o.due)}</small></div><b>${M(rTot(o))}</b><span class="chip ok">Settled ✓</span><button class="btn" style="padding:10px 12px" onclick="delRent('${o.id}')" title="Delete" aria-label="Delete">${ico('trash',16)}</button></div>`;
-const rContent=still=>{if(!['out','pay','done','gear','cal'].includes(rtab))rtab='out';
+const rAdvRow=o=>{const d=new Date(+o.out),bk=+o.out>Date.now(),bal=rBal(o),late=!bk&&o.due<Date.now();
+return `<article class="adv ${bk?'adv-bk':late?'adv-late':'adv-out'}"><div class="adv-date"><b>${d.getDate()}</b><span>${d.toLocaleString('en-IN',{month:'short'})}</span><small>${d.toLocaleString('en-IN',{weekday:'short'})}</small></div>
+<div class="adv-main"><div class="adv-who"><h3>${esc(o.who)}</h3><em>${bk?'Booked':late?'Return overdue':'Camera with customer'}</em></div>
+<ul>${o.items.map(x=>`<li>${ico('cam',15)}${esc(x.gname)}${x.qty>1?' × '+x.qty:''}</li>`).join('')}</ul>
+<p>${bk?'Pickup':'Given'} <b>${fT(o.out)}</b><br>Return <b>${fT(o.due)}</b> (${dayTxt(rTotDays(o))})${o.note?'<br>Note: '+esc(o.note):''}</p></div>
+<div class="adv-side"><dl><div><dt>Advance paid</dt><dd class="ok">${M(rPaid(o))}</dd></div><div><dt>Balance</dt><dd class="${bal>0?'due':'ok'}">${bal>0?M(bal):'Fully paid'}</dd></div><div><dt>Total</dt><dd>${M(rTot(o))}</dd></div></dl>
+<div class="adv-acts">${bk?`<button class="btn pri" onclick="startRent('${o.id}')">Give camera</button>`:`<button class="btn pri" onclick="retRent('${o.id}')">Take back</button>`}${bal>0?`<button class="btn" onclick="recvPay('${o.id}')">Pay</button>`:''}<button class="btn wa" onclick="rWA('${o.id}')" title="WhatsApp" aria-label="WhatsApp">${ico('chat',16)}</button>${o.phone?`<a class="btn" href="tel:${o.phone}" title="Call ${esc(o.phone)}" aria-label="Call">${ico('phone',16)}</a>`:''}<button class="btn" onclick="delRent('${o.id}')" title="Delete" aria-label="Delete">${ico('trash',16)}</button></div></div></article>`};
+const rAdvList=a=>`<div class="gbar"><p><b>${M(a.reduce((s,o)=>s+rPaid(o),0))}</b> advance received from <b>${a.length}</b> ${a.length==1?'rental':'rentals'}</p></div><div class="advl">${a.map(rAdvRow).join('')}</div>`;
+const rContent=still=>{if(!['out','adv','pay','done','gear','cal'].includes(rtab))rtab='out';
 if(rtab=='gear')return gSearch()+`<div id="gct" style="display:flex;gap:8px;overflow-x:auto;padding:4px 2px 14px">${gTabs()}</div><div id="list" class="pgrid">${R()}</div>`;
 if(rtab=='cal')return rcPage();
 const a=rFilter(rtab),t=rTodo(),now=Date.now();
-if(!a.length){const m={out:['All cameras are back','Nothing is out with customers right now.'],pay:['No money pending','Every customer has paid in full.'],done:['Nothing completed yet','Settled rentals will show up here.']}[rtab];
+if(!a.length){const m={out:['All cameras are back','Nothing is out with customers right now.'],pay:['No money pending','Every customer has paid in full.'],done:['Nothing completed yet','Settled rentals will show up here.'],adv:['No advance received','Rentals with an advance will show here until the camera comes back.']}[rtab];
 return `<div class="card rempty"><div class="ei">${ico('cam',30)}</div><b>${m[0]}</b><p class="sm" style="margin:6px 0 14px">${m[1]}</p>${rtab=='out'?`<button class="btn pri" onclick="giveRent()">${ico('plus',18)}New rental</button>`:''}</div>`}
 if(rtab=='out'){const late=a.filter(o=>o.due<now).length,np='Notification' in window?Notification.permission:'none';
 const bkd=a.filter(o=>(+o.out||0)>Date.now()),nowL=a.filter(o=>(+o.out||0)<=Date.now()),L=outSub=='book'?bkd:nowL;
 return `<div class="gbar"><div class="rtabs" style="margin:0">${[['now','Rented now',nowL.length],['book','Advance booked',bkd.length]].map(([k,l,n])=>`<button type="button" class="rtab${outSub==k?' on':''}" aria-pressed="${outSub==k}" onclick="setOS('${k}')">${l}<i>${n}</i></button>`).join('')}</div><div class="acts">${late?`<b><em>${late} overdue</em></b>`:''}${np=='default'?`<button class="btn" onclick="rAskNotif()">${ico('bell',16)}Turn on alerts</button>`:''}</div></div>${L.length?`<div class="pwl">${L.map((o,i)=>rPaper(o,i,still)).join('')}</div>`:`<div class="card rempty"><b>${outSub=='book'?'No advance bookings':'Nothing is out with customers right now'}</b></div>`}`}
+if(rtab=='adv')return rAdvList(a);
 if(rtab=='pay'){const due=a.reduce((s,o)=>s+rBal(o),0);
 return `<div class="gbar"><p><b>${M(due)}</b> to collect from <b>${a.length}</b> ${a.length==1?'customer':'customers'}</p><div class="acts"><button class="btn wa" onclick="rQueue('pay')">${ico('chat',16)}Remind all (${a.length})</button></div></div><div class="mgrid">${a.map((o,i)=>rMoney(o,i,still)).join('')}</div>`}
 return a.map((o,i)=>rDoneRow(o,i)).join('')};
@@ -2120,7 +2197,7 @@ function rRefSoft(){save();rBadge();if(page=='rentals'&&!$('#md').classList.cont
 setInterval(()=>{if(!S||!S.rentals)return;rNotify();if(page=='rentals'&&!$('#md').classList.contains('on')){rPaint(true);ref()}rBadge()},60000);
 
 /* ---- Alerts: nav badge, browser notifications, sound ---- */
-function rBadge(){const b=document.querySelector('.nb[data-p="rentals"]');if(!b)return;const now=Date.now(),a=(S&&S.rentals)||[],n=a.filter(o=>(rIsOut(o)&&o.due-now<=6*36e5)||rBal(o)>0).length;let e=b.querySelector('.nbd');
+function rBadge(){const b=document.querySelector('.nb[data-p="rentals"]');if(!b)return;const now=Date.now(),a=(S&&S.rentals)||[],n=a.filter(o=>(rIsOut(o)&&o.due-now<=6*36e5)||rOwe(o)).length;let e=b.querySelector('.nbd');
 if(!n){if(e)e.remove();return}if(!e){e=document.createElement('i');e.className='nbd';b.appendChild(e)}e.textContent=n;e.classList.toggle('bad',a.some(o=>rIsOut(o)&&o.due<now))}
 function rBeep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(.12,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.6);o.start();o.stop(c.currentTime+.6)}catch(e){}}
 function rNotify(){if(!S||!S.rentals)return;const now=Date.now(),m=[];
@@ -2531,6 +2608,15 @@ pages=rows.reduce((a,x)=>a+x.pages,0),base=rows.reduce((a,x)=>a+x.amt,0),p=rows[
 function aSum(){if(!$('#af'))return;{const e=$('#af').elements;AL.gg.forEach((_,i)=>{if(e['g'+i])e['q'+i].hidden=!e['g'+i].value.trim()})}const v=aV(),r=aCalc(v),pd=Math.min(+v.paid||0,r.total),ln=(a,b,c='')=>`<div class="sl ${c}"><span>${a}</span><b>${b}</b></div>`;
 amUpd(r);$('#dl').style.display=v.mode==MODES[0]?'none':'';
 $('#sm').innerHTML=ln('Album size',esc(r.s.name))+r.rows.filter(x=>x.pages).map(x=>ln(x.pages+' pages · '+esc(x.p.name)+' @ '+M(x.rate),M(x.amt))).join('')+(r.cp?ln('Cover · '+esc(r.cv.name),M(r.cp)):'')+r.opts.filter(x=>x.price).map(x=>ln(esc(x.g)+' · '+esc(x.name)+(x.qty?' × '+x.qty:''),M(x.price))).join('')+(r.ex?ln('Extra charges',M(r.ex)):'')+(r.ds?ln('Discount','− '+M(r.ds)):'')+(r.gst?ln('GST '+(+v.gst)+'%',M(r.gst)):'')+(r.dc?ln('Delivery charge',M(r.dc)):'')+ln('Total',M(r.total),'tt')+ln('Received',M(pd))+ln('Balance',M(r.total-pd),r.total-pd>0?'wait':'ok')}
+const QA={size:{btn:'New size',name:'Size name',ph:'e.g. 14 × 18',val:'Price multiplier (1 = normal price)',def:1},paper:{btn:'New paper',name:'Paper name',ph:'e.g. Silk 300 GSM',val:'Rate per page (₹)',def:''}};
+const qaBox=k=>{const q=QA[k];return `<div style="margin:8px 0 12px"><button type="button" class="btn" style="padding:9px 14px;font-size:13px" onclick="const b=this.nextElementSibling;b.hidden=!b.hidden;if(!b.hidden)b.querySelector('input').focus()">${ico('plus',16)}${q.btn}</button><div id="qa-${k}" hidden><label>${q.name}<input class="in" data-n placeholder="${q.ph}"></label><label>${q.val}<input class="in" data-v type="number" min="0" step="any" value="${q.def}"></label><button type="button" class="btn pri" onclick="qaSave('${k}')">Save ${k}</button></div></div>`};
+function qaSave(k){const box=$('#qa-'+k),n=box.querySelector('[data-n]').value.trim(),v=+box.querySelector('[data-v]').value;
+if(!n)return toast('Enter the '+k+' name');if(!(v>0))return toast(k=='size'?'Multiplier must be more than 0':'Enter the rate per page');
+const key=k=='size'?'sizes':'papers',list=k=='size'?AL.ss:AL.pp,same=z=>z.name.toLowerCase()==n.toLowerCase();
+if(list.some(same)||S.cfg[key].some(same))return toast('This '+k+' is already in the list');
+const item=k=='size'?{name:n,mult:v}:{name:n,rate:v};S.cfg[key].push(item);if(!list.includes(item))list.push(item);save();
+if(k=='size'){const sel=$('#af').elements.si;sel.add(new Option(n,list.indexOf(item)));sel.value=list.indexOf(item)}else{AL.mx[AL.mx.length-1].pi=list.indexOf(item);amDraw()}
+box.querySelector('[data-n]').value='';box.hidden=true;aSum();toast(n+' added')}
 function amDraw(){$('#amx').innerHTML=AL.mx.map((m,i)=>`<div class="amr" style="--pc:${pCol(AL.pp[m.pi]?AL.pp[m.pi].name:'')}"><select class="in" aria-label="Paper quality" onchange="amSet(${i},'pi',this.value,this)">${AL.pp.map((z,k)=>`<option value="${k}"${k==m.pi?' selected':''}>${esc(z.name)} · ${M(z.rate)}/page</option>`).join('')}</select><input class="in" type="number" min="1" step="1" value="${m.pages}" aria-label="Pages" oninput="amSet(${i},'pages',this.value,this)"><span class="aml" id="aml${i}"></span>${AL.mx.length>1?`<button type="button" class="btn" onclick="amDel(${i})" aria-label="Remove paper">${ico('trash',15)}</button>`:'<span></span>'}</div>`).join('')}
 function amSet(i,k,v,el){AL.mx[i][k]=k=='pi'?+v:v;if(k=='pi'&&AL.pp[+v])el.closest('.amr').style.setProperty('--pc',pCol(AL.pp[+v].name));aSum()}
 function amAdd(){const used=AL.mx.map(m=>m.pi),nx=AL.pp.findIndex((_,k)=>!used.includes(k));AL.mx.push({pi:nx<0?0:nx,pages:10});amDraw();aSum()}
@@ -2551,8 +2637,8 @@ $('#mb').innerHTML=`<h2>${o?'Edit album order · '+o.id:'New album order'}</h2><
 <div class="fg"><label>Customer name<input class="in" name="cname" list="cl" required value="${val('name','')}"><datalist id="cl">${S.customers.map(z=>`<option value="${esc(z.name)}">`).join('')}</datalist></label><label>WhatsApp number (10 digits)<input class="in" name="phone" type="tel" required value="${val('phone','')}"></label></div>
 <div class="fg"><label>Album number<input class="in" name="no" type="number" min="1" step="1" inputmode="numeric" placeholder="Auto · ${aId().replace(/\D/g,'')}" value="${o?esc(String(o.id).replace(/\D/g,'')):''}"><small class="sm" style="display:block;margin-top:4px">${o?'You can change the number':'Leave empty for automatic number'}</small></label><label>Album name<input class="in" name="title" required placeholder="e.g. Wedding album" value="${val('title','')}"></label></div>
 <div class="fs">Album and price</div>
-<div class="fg"><label>Printing size<select class="in" name="si">${op(ss,z=>z.name,o?ix(ss,o.size):Math.min(1,ss.length-1))}</select></label><label>Cover<input class="in" name="cover" list="cvl" placeholder="Type or choose" value="${esc(o&&o.cover||'')}"><datalist id="cvl">${cc.map(z=>`<option value="${esc(z.name)}">${z.price?'+'+M(z.price):''}</option>`).join('')}</datalist></label></div>
-<div class="fs">Print quality &amp; pages</div><p class="sm" style="margin:-6px 0 12px">Some pictures can use a different paper. Add one row for each paper.</p><div id="amx"></div><button type="button" class="btn" style="padding:9px 14px;font-size:13px" onclick="amAdd()">${ico('plus',16)}Add another paper</button><div class="amt">Total pages: <b id="amtp">0</b></div>
+<div class="fg"><div><label>Printing size<select class="in" name="si">${op(ss,z=>z.name,o?ix(ss,o.size):Math.min(1,ss.length-1))}</select></label>${qaBox('size')}</div><label>Cover<input class="in" name="cover" list="cvl" placeholder="Type or choose" value="${esc(o&&o.cover||'')}"><datalist id="cvl">${cc.map(z=>`<option value="${esc(z.name)}">${z.price?'+'+M(z.price):''}</option>`).join('')}</datalist></label></div>
+<div class="fs">Print quality &amp; pages</div><p class="sm" style="margin:-6px 0 12px">Some pictures can use a different paper. Add one row for each paper.</p><div id="amx"></div><button type="button" class="btn" style="padding:9px 14px;font-size:13px" onclick="amAdd()">${ico('plus',16)}Add another paper</button>${qaBox('paper')}<div class="amt">Total pages: <b id="amtp">0</b></div>
 <div class="fs">Variety, pad and box</div><div class="fg">${axIn(o)}</div>
 <label>Notes<textarea class="in" name="notes" rows="3">${esc(o&&o.notes||'')}</textarea></label>
 <div class="fs">Add-ons</div>
